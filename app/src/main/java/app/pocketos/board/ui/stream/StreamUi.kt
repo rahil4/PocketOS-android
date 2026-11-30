@@ -1,6 +1,7 @@
 package app.pocketos.board.ui.stream
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Intent
 import android.media.MediaPlayer
 import android.net.Uri
@@ -346,13 +347,19 @@ private fun AudioRow(files: FileStore, path: String) {
 /** اشتراک یک فایل با برنامه‌های دیگر. */
 fun shareFile(ctx: android.content.Context, files: FileStore, item: ItemEntity) {
     val path = item.filePath ?: return
-    val send = Intent(Intent.ACTION_SEND).setType(item.mime ?: "*/*")
-        .putExtra(Intent.EXTRA_STREAM, files.uriFor(path))
-        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     try {
+        if (!files.file(path).isFile) {
+            toast(ctx, "فایل پیدا نشد")
+            return
+        }
+        val uri = files.uriFor(path)
+        val send = Intent(Intent.ACTION_SEND).setType(item.mime ?: if (item.kind == ItemKind.PHOTO) "image/*" else "*/*")
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .setClipData(ClipData.newRawUri("file", uri))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         ctx.startActivity(Intent.createChooser(send, null))
-    } catch (_: ActivityNotFoundException) {
-        toast(ctx, "اشتراک ممکن نشد")
+    } catch (_: Exception) {
+        toast(ctx, "اشتراک فایل ممکن نشد")
     }
 }
 
