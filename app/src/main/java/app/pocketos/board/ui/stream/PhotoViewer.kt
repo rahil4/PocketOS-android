@@ -48,6 +48,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 internal fun boundedPhotoOffset(offset: Offset, scale: Float, size: IntSize): Offset {
+    if (scale <= 1f || size.width <= 0 || size.height <= 0) return Offset.Zero
     val maxX = (size.width * (scale - 1f) / 2f).coerceAtLeast(0f)
     val maxY = (size.height * (scale - 1f) / 2f).coerceAtLeast(0f)
     return Offset(offset.x.coerceIn(-maxX, maxX), offset.y.coerceIn(-maxY, maxY))
