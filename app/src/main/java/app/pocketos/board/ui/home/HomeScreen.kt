@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,6 +36,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.pocketos.board.R
 import app.pocketos.board.domain.Digits
 import app.pocketos.board.ui.stream.CaptureBar
 import app.pocketos.board.ui.stream.StreamOverlays
@@ -78,7 +80,7 @@ fun HomeScreen(
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         LazyColumn(
             Modifier.weight(1f).padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(top = 14.dp, bottom = 16.dp),
         ) {
             item("hrow") {
@@ -100,12 +102,14 @@ fun HomeScreen(
             }
             item("growth") { GrowthCard(tree) }
             item("cal") {
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("تقویم و کارهای روز ←", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.board.muted, modifier = Modifier.clickable(onClick = onOpenCalendar))
-                }
+                HomeLinkCard("تقویم و کارهای روز", "برنامه و کارهای روزانه", R.drawable.ic_cal, onOpenCalendar)
             }
-            if (st.inboxN > 0) {
-                item("inbox") { LinkCard(Digits.fa("${st.inboxN} مورد در صندوق"), surface = true, onClick = onOpenInbox) }
+            item("inbox") {
+                HomeLinkCard(
+                    "صندوق ورودی",
+                    if (st.inboxN > 0) Digits.fa("${st.inboxN} مورد در صندوق") else "یادداشت‌ها و فایل‌های بدون مقصد",
+                    R.drawable.ic_note, onOpenInbox,
+                )
             }
             if (st.evening) {
                 item("evening") {
@@ -120,7 +124,7 @@ fun HomeScreen(
             }
         }
         CaptureBar(
-            stream, onPickTarget = { overlays.picker = true },
+            stream, onPickTarget = { overlays.picker = true }, homeStyle = true,
             onNote = { overlays.openNote() },
         )
     }
@@ -142,5 +146,26 @@ private fun LinkCard(text: String?, surface: Boolean, onClick: () -> Unit, conte
     ) {
         Box(Modifier.weight(1f)) { if (content != null) content() else Text(text.orEmpty(), style = MaterialTheme.typography.bodyMedium) }
         Text("←", color = MaterialTheme.board.muted)
+    }
+}
+
+@Composable
+private fun HomeLinkCard(title: String, subtitle: String, icon: Int, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    Row(
+        Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.board.line, shape).clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.board.accentSoft), contentAlignment = Alignment.Center) {
+            Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted)
+        }
+        Text("←", color = MaterialTheme.board.muted, style = MaterialTheme.typography.titleMedium)
     }
 }

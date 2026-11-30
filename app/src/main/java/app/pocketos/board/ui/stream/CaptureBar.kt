@@ -56,7 +56,7 @@ import kotlinx.coroutines.delay
  * «بیشتر»: فایل، عکس از گالری، موقعیت من.
  */
 @Composable
-fun CaptureBar(vm: StreamViewModel, onPickTarget: () -> Unit, onNote: () -> Unit) {
+fun CaptureBar(vm: StreamViewModel, onPickTarget: () -> Unit, onNote: () -> Unit, homeStyle: Boolean = false) {
     val ctx = LocalContext.current
     val label by vm.targetLabel.collectAsStateWithLifecycle()
     var recording by remember { mutableStateOf(false) }
@@ -83,6 +83,9 @@ fun CaptureBar(vm: StreamViewModel, onPickTarget: () -> Unit, onNote: () -> Unit
 
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).navigationBarsPadding()) {
         HorizontalDivider(color = MaterialTheme.board.line)
+        if (homeStyle) {
+            Text("ثبت سریع", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp))
+        }
         Row(
             Modifier.fillMaxWidth().clickable(onClick = onPickTarget).padding(horizontal = 20.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -91,17 +94,17 @@ fun CaptureBar(vm: StreamViewModel, onPickTarget: () -> Unit, onNote: () -> Unit
             Text("  $label ▾", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f), maxLines = 1)
         }
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            IconBtn(R.drawable.ic_note, "یادداشت", main = true, modifier = Modifier.weight(1f), onClick = onNote)
-            IconBtn(R.drawable.ic_mic, "صدا", modifier = Modifier.weight(1f)) {
+            IconBtn(R.drawable.ic_note, "یادداشت", main = true, modifier = Modifier.weight(1f), showLabel = homeStyle, onClick = onNote)
+            IconBtn(R.drawable.ic_mic, "صدا", modifier = Modifier.weight(1f), showLabel = homeStyle) {
                 if (has(Manifest.permission.RECORD_AUDIO)) recording = true else micPermission.launch(Manifest.permission.RECORD_AUDIO)
             }
-            IconBtn(R.drawable.ic_cam, "عکس", modifier = Modifier.weight(1f)) {
+            IconBtn(R.drawable.ic_cam, "عکس", modifier = Modifier.weight(1f), showLabel = homeStyle) {
                 val f = vm.files.create("photo.jpg", "image/jpeg")
                 camFile = f
                 camera.launch(vm.files.uriFor(f.path))
             }
             Box(Modifier.weight(1f)) {
-                IconBtn(R.drawable.ic_plus, "بیشتر", modifier = Modifier.fillMaxWidth()) { more = true }
+                IconBtn(R.drawable.ic_plus, "بیشتر", modifier = Modifier.fillMaxWidth(), showLabel = homeStyle) { more = true }
                 DropdownMenu(more, { more = false }) {
                     DropdownMenuItem({ Text("فایل") }, { more = false; docs.launch(arrayOf("*/*")) })
                     DropdownMenuItem({ Text("عکس از گالری") }, {
@@ -120,20 +123,20 @@ fun CaptureBar(vm: StreamViewModel, onPickTarget: () -> Unit, onNote: () -> Unit
 }
 
 @Composable
-private fun IconBtn(icon: Int, desc: String, modifier: Modifier, main: Boolean = false, onClick: () -> Unit) {
+private fun IconBtn(icon: Int, desc: String, modifier: Modifier, main: Boolean = false, showLabel: Boolean = false, onClick: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Box(
-        modifier.height(48.dp).clip(shape)
+        modifier.height(if (showLabel) 58.dp else 48.dp).clip(shape)
             .background(if (main) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
             .then(if (main) Modifier else Modifier.border(1.dp, MaterialTheme.board.line, shape))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            painterResource(icon), contentDescription = desc,
-            tint = if (main) MaterialTheme.board.accentInk else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(22.dp),
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            val tint = if (main) MaterialTheme.board.accentInk else MaterialTheme.colorScheme.onSurface
+            Icon(painterResource(icon), contentDescription = desc, tint = tint, modifier = Modifier.size(22.dp))
+            if (showLabel) Text(desc, color = tint, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        }
     }
 }
 

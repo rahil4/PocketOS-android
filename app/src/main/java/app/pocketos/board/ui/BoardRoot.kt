@@ -3,6 +3,7 @@ package app.pocketos.board.ui
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,6 +11,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -146,7 +149,13 @@ fun BoardRoot(root: RootViewModel = hiltViewModel()) {
                             }.padding(top = 7.dp, bottom = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Icon(painterResource(tab.icon), contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
+                            Box(
+                                Modifier.clip(RoundedCornerShape(50)).background(if (on) MaterialTheme.board.accentSoft else MaterialTheme.colorScheme.surface)
+                                    .padding(horizontal = 18.dp, vertical = 3.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(painterResource(tab.icon), contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
+                            }
                             Text(stringResource(tab.label), color = color, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Normal)
                         }
                     }

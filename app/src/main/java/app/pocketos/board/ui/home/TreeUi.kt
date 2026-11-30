@@ -1,5 +1,6 @@
 package app.pocketos.board.ui.home
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +10,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,12 +20,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import app.pocketos.board.R
 import app.pocketos.board.data.repo.Count
 import app.pocketos.board.data.repo.TreeRepository
 import app.pocketos.board.data.repo.TreeSummary
@@ -56,25 +61,34 @@ class TreeViewModel @Inject constructor(private val repo: TreeRepository, privat
 fun GrowthCard(vm: TreeViewModel) {
     val s by vm.state.collectAsStateWithLifecycle()
     val sum = s ?: return
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(24.dp)
+    val planned = sum.weekPlanned
     Column(
         Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.board.line, shape).padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .border(1.dp, MaterialTheme.board.line, shape).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        val planned = sum.weekPlanned
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("مسیر امروز", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.board.muted)
+                Text("یک قدم جلوتر", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("کارهای کوچک، پیشرفت‌های ماندگار", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted)
+            }
+            Image(painterResource(R.drawable.illustration_growth), contentDescription = null, modifier = Modifier.size(80.dp))
+        }
+        HorizontalDivider(color = MaterialTheme.board.line)
         if (planned == 0) {
-            Text("برای این هفته کاری نیست", color = MaterialTheme.board.muted)
+            Text("برای این هفته کاری نیست", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.board.muted)
         } else {
             val left = (planned - sum.week.cur).coerceAtLeast(0)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(Digits.fa("${sum.week.cur}"), fontSize = 34.sp, fontWeight = FontWeight.Bold, lineHeight = 38.sp)
-                Text(Digits.fa("از $planned کار این هفته"), color = MaterialTheme.board.muted, modifier = Modifier.weight(1f).padding(bottom = 4.dp))
-                if (left > 0) Text(Digits.fa("$left مانده"), color = MaterialTheme.board.amber, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 4.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("پیشرفت این هفته", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text(Digits.fa("${sum.week.cur} از $planned"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             }
-            Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(5.dp)).background(MaterialTheme.board.slate)) {
-                Box(Modifier.fillMaxWidth((sum.week.cur.toFloat() / planned).coerceIn(0f, 1f)).height(8.dp).clip(RoundedCornerShape(5.dp)).background(MaterialTheme.colorScheme.primary))
+            Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.board.slate)) {
+                Box(Modifier.fillMaxWidth((sum.week.cur.toFloat() / planned).coerceIn(0f, 1f)).height(8.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary))
             }
+            if (left > 0) Text(Digits.fa("$left کار مانده"), color = MaterialTheme.board.amber, style = MaterialTheme.typography.labelSmall)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             PeriodStat("ماه", sum.month, "ماه قبل", Modifier.weight(1f))
