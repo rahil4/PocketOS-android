@@ -95,7 +95,6 @@ fun CustomerScreen(
 
     val open = st.cases.filter { CaseStatus.of(it.status).open }
     val closed = st.cases.filter { !CaseStatus.of(it.status).open }
-    val tasksByCase = ss.tasks.groupBy { it.caseId }
     val nowMillis = System.currentTimeMillis()
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -142,16 +141,14 @@ fun CustomerScreen(
                 }
             }
             // کارهای بدون پرونده: مستقیم زیر متقاضی
-            val rootTasks = tasksByCase[null].orEmpty()
+            val rootTasks = ss.tasks
             if (rootTasks.isNotEmpty()) {
                 item { SectionLabel("کارها") }
                 items(rootTasks, key = { "t${it.id}" }) { TaskRow(it, stream, onOpenTag) }
             }
             item { SectionLabel("پرونده‌ها") }
             items(open, key = { "c${it.id}" }) { k ->
-                CaseCard(k.id, k.title, k.status, k.dueDay, vm.today, { onOpenCase(k.id) }) {
-                    tasksByCase[k.id].orEmpty().forEach { TaskRow(it, stream, onOpenTag) }
-                }
+                CaseCard(k.id, k.title, k.status, k.dueDay, vm.today, { onOpenCase(k.id) })
             }
             item { Pill("＋ پروندهٔ تازه", primary = true) { newCase = true } }
             if (closed.isNotEmpty()) {

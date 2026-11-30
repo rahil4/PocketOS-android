@@ -172,6 +172,44 @@ class TaskItemTest {
     }
 
     @Test
+    fun customerRootAndCasesHaveSeparateItemsTasksAndCounts() = runBlocking {
+        val customer = customers.create("الف")
+        val firstCase = cases.create(customer, "پرونده یک")
+        val secondCase = cases.create(customer, "پرونده دو")
+        val rootNote = items.add(Target(customer), ItemKind.TEXT, "ریشه")
+        val caseNote = items.add(Target(null, firstCase), ItemKind.TEXT, "پرونده")
+        val casePinned = items.add(Target(null, firstCase), ItemKind.PHOTO, "عکس پرونده")
+        val rootPinned = items.add(Target(customer), ItemKind.PHOTO, "عکس ریشه")
+        items.setPinned(casePinned, true)
+        items.setPinned(rootPinned, true)
+        val rootTask = tasks.create(Target(customer), "کار ریشه", today)
+        val caseTask = tasks.create(Target(null, firstCase), "کار پرونده", today)
+        val otherCaseTask = tasks.create(Target(null, secondCase), "کار پرونده دوم", today)
+
+        assertEquals(listOf(rootNote), items.observeStream(customer, null, null, 20, rootOnly = true).first().map { it.id })
+        assertEquals(listOf(rootPinned), items.observePinned(customer, null, rootOnly = true).first().map { it.id })
+        assertEquals(mapOf(ItemKind.TEXT to 1, ItemKind.PHOTO to 1), items.observeKindCounts(customer, null, rootOnly = true).first().associate { it.kind to it.n })
+        assertEquals(listOf(caseNote), items.observeStream(null, firstCase, null, 20).first().map { it.id })
+        assertEquals(listOf(casePinned), items.observePinned(null, firstCase).first().map { it.id })
+        assertEquals(listOf(rootTask), tasks.observeOpenRootByCustomer(customer).first().map { it.id })
+        assertEquals(listOf(caseTask), tasks.observeOpenByCase(firstCase).first().map { it.id })
+        assertEquals(listOf(otherCaseTask), tasks.observeOpenByCase(secondCase).first().map { it.id })
+
+        // Moving an item changes which view contains it without making another copy.
+        items.move(caseNote, Target(customer))
+        assertTrue(items.observeStream(customer, null, null, 20, rootOnly = true).first().any { it.id == caseNote })
+        assertFalse(items.observeStream(null, firstCase, null, 20).first().any { it.id == caseNote })
+        tasks.move(caseTask, Target(customer))
+        assertTrue(tasks.observeOpenRootByCustomer(customer).first().any { it.id == caseTask })
+        assertTrue(tasks.observeOpenByCase(firstCase).first().isEmpty())
+
+        // Completion history stays in the same scope as the completed task.
+        tasks.done(otherCaseTask)
+        assertTrue(items.observeStream(null, secondCase, null, 20).first().any { it.kind == ItemKind.EVENT })
+        assertFalse(items.observeStream(customer, null, null, 20, rootOnly = true).first().any { it.kind == ItemKind.EVENT })
+    }
+
+    @Test
     fun itemAddedToCaseTakesTheCaseCustomer() = runBlocking {
         val c = customers.create("الف")
         val k = cases.create(c, "پرونده")

@@ -127,11 +127,12 @@ class StreamViewModel @Inject constructor(
             else -> {
                 val customerId = (s as? StreamScope.Customer)?.id
                 val caseId = (s as? StreamScope.Case)?.id
-                val tasks = if (customerId != null) taskRepo.observeOpenByCustomer(customerId) else taskRepo.observeOpenByCase(caseId!!)
+                val rootOnly = customerId != null
+                val tasks = if (customerId != null) taskRepo.observeOpenRootByCustomer(customerId) else taskRepo.observeOpenByCase(caseId!!)
                 val stream = combine(kind, limit) { k, l -> k to l }.flatMapLatest { (k, l) ->
-                    itemRepo.observeStream(customerId, caseId, k, l + 1).map { Triple(it, k, l) }
+                    itemRepo.observeStream(customerId, caseId, k, l + 1, rootOnly).map { Triple(it, k, l) }
                 }
-                combine(tasks, itemRepo.observePinned(customerId, caseId), stream, itemRepo.observeKindCounts(customerId, caseId)) { t, p, st, c ->
+                combine(tasks, itemRepo.observePinned(customerId, caseId, rootOnly), stream, itemRepo.observeKindCounts(customerId, caseId, rootOnly)) { t, p, st, c ->
                     val (rows, k, l) = st
                     StreamState(t, p, rows.take(l), c.associate { it.kind to it.n }, rows.size > l, k, loaded = true)
                 }

@@ -31,12 +31,12 @@ class ItemRepository @Inject constructor(
     private val cases = db.caseDao()
     private val customers = db.customerDao()
 
-    fun observePinned(customerId: Long?, caseId: Long?): Flow<List<ItemEntity>> = items.observePinned(customerId, caseId)
+    fun observePinned(customerId: Long?, caseId: Long?, rootOnly: Boolean = false): Flow<List<ItemEntity>> = items.observePinned(customerId, caseId, rootOnly)
 
-    fun observeStream(customerId: Long?, caseId: Long?, kind: String?, limit: Int): Flow<List<ItemEntity>> =
-        items.observeStream(customerId, caseId, kind, limit)
+    fun observeStream(customerId: Long?, caseId: Long?, kind: String?, limit: Int, rootOnly: Boolean = false): Flow<List<ItemEntity>> =
+        items.observeStream(customerId, caseId, kind, limit, rootOnly)
 
-    fun observeKindCounts(customerId: Long?, caseId: Long?): Flow<List<KindCount>> = items.observeKindCounts(customerId, caseId)
+    fun observeKindCounts(customerId: Long?, caseId: Long?, rootOnly: Boolean = false): Flow<List<KindCount>> = items.observeKindCounts(customerId, caseId, rootOnly)
 
     fun observeInbox(): Flow<List<ItemEntity>> = items.observeInbox()
 
