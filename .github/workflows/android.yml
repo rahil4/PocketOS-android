@@ -31,7 +31,15 @@ jobs:
       - name: Unit tests
         run: ./gradlew :domain:test --stacktrace
       - name: App unit tests (Room, Robolectric)
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew :app:testDebugUnitTest --stacktrace 2>&1 | tee app-test.log
+      - name: Summarize app test failures
+        if: failure()
+        run: |
+          if [ -f app-test.log ]; then
+            grep -E -C 3 '(^e: |error:|FAILED|What went wrong|Exception)' app-test.log | tail -100 >> "$GITHUB_STEP_SUMMARY" || true
+          fi
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
       - name: Verify stable signing key
