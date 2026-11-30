@@ -355,8 +355,8 @@ fun shareFile(ctx: android.content.Context, files: FileStore, item: ItemEntity) 
         val uri = files.uriFor(path)
         val send = Intent(Intent.ACTION_SEND).setType(item.mime ?: if (item.kind == ItemKind.PHOTO) "image/*" else "*/*")
             .putExtra(Intent.EXTRA_STREAM, uri)
-            .setClipData(ClipData.newRawUri("file", uri))
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            .apply { clipData = ClipData.newRawUri("file", uri) }
         ctx.startActivity(Intent.createChooser(send, null))
     } catch (_: Exception) {
         toast(ctx, "اشتراک فایل ممکن نشد")
