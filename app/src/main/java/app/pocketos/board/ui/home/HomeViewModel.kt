@@ -39,6 +39,7 @@ data class HomeUi(
     val greeting: String = "",
     val todayLong: String = "",
     val groups: List<HomeGroupUi> = emptyList(),
+    val todayTasks: List<HomeRow> = emptyList(),
     val extraN: Int = 0,
     val tomorrowN: Int = 0,
     val inboxN: Int = 0,
@@ -64,7 +65,7 @@ class HomeViewModel @Inject constructor(
     private val tick = MutableStateFlow(0)
     val tomorrow: LocalDate get() = LocalDate.now(clock).plusDays(1)
 
-    val state: StateFlow<HomeUi> = tick.flatMapLatest { repo.observeToday() }
+    val state: StateFlow<HomeUi> = tick.flatMapLatest { repo.observeToday(oldLimit = 3) }
         .combine(items.observeInboxCount()) { data, inbox -> data to inbox }
         .mapLatest { (data, inbox) -> build(data, inbox) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUi())
@@ -81,6 +82,7 @@ class HomeViewModel @Inject constructor(
             greeting = HomeLogic.greeting(now.hour),
             todayLong = Jalali.formatLong(today),
             groups = groups,
+            todayTasks = data.rows.filter { it.task != null }.take(3),
             extraN = hidden + data.oldCount,
             tomorrowN = data.tomorrowCount,
             inboxN = inbox,

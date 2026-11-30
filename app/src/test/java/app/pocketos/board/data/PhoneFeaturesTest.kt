@@ -76,6 +76,22 @@ class PhoneFeaturesTest {
     @After
     fun tearDown() = db.close()
 
+    @Test
+    fun renamePhotoChangesOnlyDisplayNameAndSearchIndex() = runBlocking {
+        val stored = files.create("old.jpg", "image/jpeg")
+        val original = byteArrayOf(1, 2, 3)
+        files.file(stored.path).writeBytes(original)
+        val id = items.add(Target(), ItemKind.PHOTO, file = stored)
+        items.renameFile(id, "نقشه.jpg")
+        val updated = requireNotNull(db.itemDao().get(id))
+        assertEquals("نقشه.jpg", updated.fileName)
+        assertEquals(stored.path, updated.filePath)
+        assertTrue(updated.searchText.contains("نقشه"))
+        assertArrayEquals(original, files.file(stored.path).readBytes())
+        assertTrue(runCatching { items.renameFile(id, "../bad.jpg") }.isFailure)
+        files.delete(stored.path)
+    }
+
     // ── تنظیمات ──
     @Test
     fun settingsDefaultsAndPersistence() = runBlocking {

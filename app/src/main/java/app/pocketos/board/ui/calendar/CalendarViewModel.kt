@@ -101,6 +101,8 @@ class CalendarViewModel @Inject constructor(
         .flatMapLatest { q -> flow { emit(if (q.isBlank()) null else repo.search(q, today)) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    fun filteredTasks(filter: String) = repo.observeFiltered(today, filter)
+
     fun setView(v: CalView) {
         view.value = v
         viewModelScope.launch { prefs.setString(PrefRepository.CAL_VIEW, v.code) }

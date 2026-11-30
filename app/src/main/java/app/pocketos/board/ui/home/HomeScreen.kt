@@ -42,6 +42,7 @@ import app.pocketos.board.ui.stream.CaptureBar
 import app.pocketos.board.ui.stream.StreamOverlays
 import app.pocketos.board.ui.stream.StreamScope
 import app.pocketos.board.ui.stream.StreamViewModel
+import app.pocketos.board.ui.stream.TaskRow
 import app.pocketos.board.ui.stream.rememberOverlayState
 import app.pocketos.board.ui.theme.board
 
@@ -100,10 +101,36 @@ fun HomeScreen(
                 }
             }
             item("growth") { GrowthCard(tree) }
+            if (st.loaded) {
+                item("today") {
+                    val shape = RoundedCornerShape(20.dp)
+                    Column(Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surface)
+                        .border(1.dp, MaterialTheme.board.line, shape).padding(horizontal = 14.dp, vertical = 10.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("کارهای امروز و مانده", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                            Text("مشاهدهٔ همه ←", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.clickable(onClick = onOpenAttention).padding(8.dp))
+                        }
+                        if (st.todayTasks.isEmpty()) {
+                            Text("کاری برای امروز یا مانده‌ای ثبت نشده", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.board.muted, modifier = Modifier.padding(vertical = 8.dp))
+                        }
+                        st.todayTasks.forEach { row ->
+                            row.task?.let { task ->
+                                TaskRow(task, stream, onTag = onOpenTag, showDue = false) {
+                                    Text(listOfNotNull(row.entry.customerName, row.entry.sub.takeIf { it.isNotBlank() }).joinToString(" · "),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (row.entry.amber) MaterialTheme.board.amber else MaterialTheme.board.muted)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             item("inbox") {
                 HomeLinkCard(
                     "صندوق ورودی",
-                    if (st.inboxN > 0) Digits.fa("${st.inboxN} مورد در صندوق") else "یادداشت‌ها و فایل‌های بدون مقصد",
+                    if (st.inboxN > 0) Digits.fa("${st.inboxN} مورد برای بررسی") else "صندوق ورودی خالی است",
                     R.drawable.ic_note, onOpenInbox,
                 )
             }
@@ -151,11 +178,11 @@ private fun HomeLinkCard(title: String, subtitle: String, icon: Int, onClick: ()
     Row(
         Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surface)
             .border(1.dp, MaterialTheme.board.line, shape).clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 16.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.board.accentSoft), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.board.accentSoft), contentAlignment = Alignment.Center) {
             Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

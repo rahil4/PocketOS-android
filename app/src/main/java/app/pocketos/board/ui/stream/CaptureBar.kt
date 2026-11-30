@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -84,14 +85,14 @@ fun CaptureBar(vm: StreamViewModel, onPickTarget: () -> Unit, onNote: () -> Unit
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).navigationBarsPadding()) {
         HorizontalDivider(color = MaterialTheme.board.line)
         if (homeStyle) {
-            Text("ثبت سریع", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp))
+            Text("ثبت سریع", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp))
         }
         Row(
-            Modifier.fillMaxWidth().clickable(onClick = onPickTarget).padding(horizontal = 20.dp, vertical = 6.dp),
+            Modifier.fillMaxWidth().clickable(onClick = onPickTarget).padding(horizontal = 20.dp, vertical = if (homeStyle) 4.dp else 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("ثبت در", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.board.muted)
-            Text("  $label ▾", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f), maxLines = 1)
+            Text("  $label ▾", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             IconBtn(R.drawable.ic_note, "یادداشت", main = true, modifier = Modifier.weight(1f), showLabel = homeStyle, onClick = onNote)

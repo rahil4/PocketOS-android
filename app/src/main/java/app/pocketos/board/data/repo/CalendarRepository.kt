@@ -69,6 +69,9 @@ class CalendarRepository @Inject constructor(db: BoardDatabase) {
         }
     }
 
+    fun observeFiltered(today: LocalDate, filter: String): Flow<List<CalTaskRow>> =
+        tasks.observeFiltered(today.toString(), filter)
+
     fun observeVersion(): Flow<Int> = tasks.observeVersion()
 
     /**

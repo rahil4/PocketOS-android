@@ -65,8 +65,8 @@ fun GrowthCard(vm: TreeViewModel) {
     val planned = sum.weekPlanned
     Column(
         Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.board.line, shape).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .border(1.dp, MaterialTheme.board.line, shape).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -74,24 +74,23 @@ fun GrowthCard(vm: TreeViewModel) {
                 Text("یک قدم جلوتر", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text("کارهای کوچک، پیشرفت‌های ماندگار", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted)
             }
-            Image(painterResource(R.drawable.illustration_growth), contentDescription = null, modifier = Modifier.size(80.dp))
+            Image(painterResource(R.drawable.illustration_growth), contentDescription = null, modifier = Modifier.size(64.dp))
         }
         HorizontalDivider(color = MaterialTheme.board.line)
         if (planned == 0) {
             Text("برای این هفته کاری نیست", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.board.muted)
         } else {
             val left = (planned - sum.week.cur).coerceAtLeast(0)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("پیشرفت این هفته", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                Text(Digits.fa("${sum.week.cur} از $planned"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-            }
+            Text("پیشرفت این هفته", style = MaterialTheme.typography.bodyMedium)
+            Text(Digits.fa("${sum.week.cur} کار انجام‌شده از $planned کار"), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.board.slate)) {
                 Box(Modifier.fillMaxWidth((sum.week.cur.toFloat() / planned).coerceIn(0f, 1f)).height(8.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary))
             }
             if (left > 0) Text(Digits.fa("$left کار مانده"), color = MaterialTheme.board.amber, style = MaterialTheme.typography.labelSmall)
         }
+        Text("کارهای انجام‌شده", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.board.muted)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            PeriodStat("ماه", sum.month, "ماه قبل", Modifier.weight(1f))
+            PeriodStat("این ماه", sum.month, "ماه قبل", Modifier.weight(1f))
             PeriodStat(sum.seasonName, sum.season, "فصل قبل", Modifier.weight(1f))
         }
     }

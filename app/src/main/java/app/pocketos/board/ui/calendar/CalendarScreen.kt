@@ -3,6 +3,8 @@ package app.pocketos.board.ui.calendar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -69,6 +72,10 @@ import java.time.LocalDate
 
 private val WEEKDAY_LETTERS = listOf("ش", "ی", "د", "س", "چ", "پ", "ج")
 
+private enum class TaskFilter(val label: String, val code: String) {
+    CALENDAR("تقویم", ""), TODAY("امروز", "today"), OVERDUE("عقب‌افتاده", "overdue"), FUTURE("آینده", "future"), DONE("انجام‌شده", "done")
+}
+
 private class Nav(val customer: (Long) -> Unit, val case: (Long) -> Unit, val tag: (String) -> Unit)
 
 @Composable
@@ -84,6 +91,8 @@ fun CalendarScreen(
     val strip by vm.strip.collectAsStateWithLifecycle()
     val today = vm.today
     val nav = Nav(onOpenCustomer, onOpenCase) { vm.setTag(it) }
+    var taskFilter by rememberSaveable { mutableStateOf(TaskFilter.CALENDAR) }
+    val filtered by remember(taskFilter, today) { vm.filteredTasks(taskFilter.code) }.collectAsStateWithLifecycle(initialValue = emptyList())
 
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp)) {
         // انتخاب‌گر نما
@@ -117,6 +126,25 @@ fun CalendarScreen(
 
         if (query.isNotBlank()) {
             SearchResults(result, today, stream, nav) { vm.openDay(it) }
+            return@Column
+        }
+
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TaskFilter.entries.forEach { filter ->
+                FilterChip(selected = filter == taskFilter, onClick = { taskFilter = filter }, label = { Text(filter.label) })
+            }
+        }
+        if (taskFilter != TaskFilter.CALENDAR) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                if (filtered.isEmpty()) item { EmptyNote("کاری در این دسته نیست") }
+                if (filtered.size > 200) item { Text("فقط ۲۰۰ کار اول نشان داده می‌شود.", style = MaterialTheme.typography.bodySmall) }
+                items(filtered.take(200), key = { it.task.id }) { row ->
+                    TaskRow(row.task, stream, onTag = { taskFilter = TaskFilter.CALENDAR; vm.setTag(it) }, done = row.task.doneAt != null) {
+                        val label = listOfNotNull(row.customerName, row.caseTitle).joinToString(" · ")
+                        if (label.isNotEmpty()) Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted)
+                    }
+                }
+            }
             return@Column
         }
 

@@ -41,7 +41,10 @@ class PrefRepository @Inject constructor(db: BoardDatabase) {
         const val LAST_EVENING = "last_evening"
 
         const val BACKUP_REMIND = "backup_remind"
+        // Legacy timestamp may refer to either backup type; never infer a data backup from it.
         const val LAST_BACKUP = "last_backup_dl"
+        const val LAST_DATA_BACKUP = "last_data_backup"
+        const val LAST_FILES_BACKUP = "last_files_backup"
         const val LAST_BACKUP_REMIND = "last_backup_remind"
 
         /** آخرین نمای تقویم. */

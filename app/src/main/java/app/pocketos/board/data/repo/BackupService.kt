@@ -72,7 +72,13 @@ class BackupService @Inject constructor(
 
     private fun zoneDate(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(clock.zone).toLocalDate()
 
-    suspend fun markBackedUp() = prefs.setString(PrefRepository.LAST_BACKUP, LocalDate.now(clock).toString())
+    private suspend fun markDataBackedUp() {
+        val date = LocalDate.now(clock).toString()
+        prefs.setString(PrefRepository.LAST_DATA_BACKUP, date)
+        prefs.setString(PrefRepository.LAST_BACKUP, date) // compatibility with older versions
+    }
+
+    private suspend fun markFilesBackedUp() = prefs.setString(PrefRepository.LAST_FILES_BACKUP, LocalDate.now(clock).toString())
 
     // ── ساخت ──
     /** یک نسخهٔ سازگار از پایگاه‌داده (حتی اگر همزمان چیزی ثبت شود): نوشتن‌ها فقط هنگام کپی کوتاه معطل می‌شوند. */
@@ -146,7 +152,7 @@ class BackupService @Inject constructor(
                 csvs().forEach { (name, data) -> zip.bytes(name, data) }
                 zip.bytes(BackupFormat.INFO_ENTRY, """{"format":1,"dbVersion":$DB_VERSION,"created":${clock.millis()}}""".toByteArray())
             }
-            markBackedUp()
+            markDataBackedUp()
             counting.count
         } finally {
             snap.delete()
@@ -167,7 +173,7 @@ class BackupService @Inject constructor(
                 n++
             }
         }
-        markBackedUp()
+        markFilesBackedUp()
         n to counting.count
     }
 

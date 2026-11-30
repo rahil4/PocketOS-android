@@ -82,6 +82,15 @@ class ItemRepository @Inject constructor(
         items.update(i.copy(text = clean, searchText = Normalize.key("$clean ${i.fileName.orEmpty()}")))
     }
 
+    /** تغییر نام نمایشی؛ محتوای فایل و مسیر خصوصی دست‌نخورده می‌مانند. */
+    suspend fun renameFile(id: Long, name: String) = db.withTransaction {
+        val item = items.get(id) ?: error("فایل پیدا نشد")
+        require(item.filePath != null && item.deletedAt == null) { "فایل در دسترس نیست" }
+        val clean = name.trim()
+        require(clean.isNotEmpty() && clean.length <= 150 && '/' !in clean && '\\' !in clean) { "نام فایل معتبر نیست" }
+        items.update(item.copy(fileName = clean, searchText = Normalize.key("${item.text} $clean")))
+    }
+
     suspend fun setPinned(id: Long, on: Boolean) = items.setPinned(id, if (on) clock.millis() else null)
 
     suspend fun delete(id: Long): Long {

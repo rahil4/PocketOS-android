@@ -75,6 +75,22 @@ class CalendarRepositoryTest {
     }
 
     @Test
+    fun taskFiltersSeparateTodayOverdueFutureAndDone() = runBlocking {
+        val current = tasks.create(Target(), "امروز", today)
+        val late = tasks.create(Target(), "مانده", today.minusDays(1))
+        val future = tasks.create(Target(), "آینده", today.plusDays(1))
+        val done = tasks.create(Target(), "انجام‌شده بدون تاریخ", null)
+        tasks.done(done)
+        val deleted = tasks.create(Target(), "حذف‌شده", today)
+        tasks.delete(deleted)
+        suspend fun ids(filter: String) = cal.observeFiltered(today, filter).first().map { it.task.id }
+        assertEquals(listOf(current), ids("today"))
+        assertEquals(listOf(late), ids("overdue"))
+        assertEquals(listOf(future), ids("future"))
+        assertEquals(listOf(done), ids("done"))
+    }
+
+    @Test
     fun deletedCustomerHidesItsTasks() = runBlocking {
         val c = customers.create("الف")
         tasks.create(Target(c), "کار", today)

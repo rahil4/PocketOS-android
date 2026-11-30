@@ -1,6 +1,8 @@
 package app.pocketos.board.ui.search
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,11 +14,15 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -35,6 +41,10 @@ import app.pocketos.board.ui.common.SurfaceCard
 import app.pocketos.board.ui.theme.board
 import java.time.LocalDate
 
+private enum class SearchFilter(val label: String) {
+    ALL("همه"), CUSTOMERS("متقاضی‌ها"), CASES("پرونده‌ها"), TASKS("کارها"), NOTES("یادداشت‌ها"), FILES("فایل‌ها")
+}
+
 /** جست‌وجوی سراسری: متقاضی، پرونده، کار و متن یادداشت‌ها. `#برچسب` صفحهٔ برچسب را باز می‌کند. */
 @Composable
 fun SearchScreen(
@@ -42,12 +52,14 @@ fun SearchScreen(
     onOpenCustomer: (Long) -> Unit,
     onOpenCase: (Long) -> Unit,
     onOpenTag: (String) -> Unit,
+    onOpenInbox: () -> Unit,
     vm: SearchViewModel = hiltViewModel(),
 ) {
     val q by vm.query.collectAsStateWithLifecycle()
     val r by vm.results.collectAsStateWithLifecycle()
     val today = LocalDate.now()
     val tag = Tags.tagsIn(q).firstOrNull()
+    var filter by rememberSaveable { mutableStateOf(SearchFilter.ALL) }
 
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp),
@@ -69,15 +81,33 @@ fun SearchScreen(
         if (tag != null) {
             item("tag") { Pill("نمایش برچسب #$tag ←", primary = true) { onOpenTag(tag) } }
         }
+        item("filters") {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SearchFilter.entries.forEach { option ->
+                    FilterChip(selected = filter == option, onClick = { filter = option }, label = { Text(option.label) })
+                }
+            }
+        }
         val res = r
         if (res == null) {
             item("hint") { EmptyNote("می‌نویسم و در همه‌جا می‌گردم.") }
             return@LazyColumn
         }
-        item("count") { Text(Digits.fa("${res.count} نتیجه"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted) }
-        if (res.count == 0) item("none") { EmptyNote("چیزی پیدا نشد") }
+        val showCustomers = filter == SearchFilter.ALL || filter == SearchFilter.CUSTOMERS
+        val showCases = filter == SearchFilter.ALL || filter == SearchFilter.CASES
+        val showTasks = filter == SearchFilter.ALL || filter == SearchFilter.TASKS
+        val visibleNotes = when (filter) {
+            SearchFilter.ALL -> res.notes
+            SearchFilter.NOTES -> res.notes.filter { it.item.filePath == null }
+            SearchFilter.FILES -> res.notes.filter { it.item.filePath != null }
+            else -> emptyList()
+        }
+        val count = (if (showCustomers) res.customers.size else 0) + (if (showCases) res.cases.size else 0) +
+            (if (showTasks) res.tasks.upcoming.size + res.tasks.past.size else 0) + visibleNotes.size
+        item("count") { Text(Digits.fa("$count نتیجه"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted) }
+        if (count == 0) item("none") { EmptyNote("چیزی پیدا نشد") }
 
-        if (res.customers.isNotEmpty()) {
+        if (showCustomers && res.customers.isNotEmpty()) {
             item("hc") { SectionLabel("متقاضی‌ها") }
             items(res.customers, key = { "c${it.id}" }) { c ->
                 ResultRow(onClick = { onOpenCustomer(c.id) }, lead = { Avatar(c.name, c.id, 34.dp) }) {
@@ -86,7 +116,7 @@ fun SearchScreen(
                 }
             }
         }
-        if (res.cases.isNotEmpty()) {
+        if (showCases && res.cases.isNotEmpty()) {
             item("hk") { SectionLabel("پرونده‌ها") }
             items(res.cases, key = { "k${it.id}" }) { k ->
                 ResultRow(onClick = { onOpenCase(k.id) }) {
@@ -96,10 +126,10 @@ fun SearchScreen(
             }
         }
         val tasks = res.tasks.upcoming + res.tasks.past
-        if (tasks.isNotEmpty()) {
+        if (showTasks && tasks.isNotEmpty()) {
             item("ht") { SectionLabel("کارها") }
             items(tasks, key = { "t${it.item.key}" }) { e ->
-                ResultRow(onClick = { (e.item.caseId?.let(onOpenCase) ?: e.item.customerId?.let(onOpenCustomer)) }) {
+                ResultRow(onClick = { (e.item.caseId?.let(onOpenCase) ?: e.item.customerId?.let(onOpenCustomer) ?: onOpenInbox()) }) {
                     Text(Digits.fa(Tags.strip(e.item.title).ifEmpty { e.item.title }), style = MaterialTheme.typography.bodyLarge)
                     Text(
                         listOfNotNull(DayLabel.of(e.item.day, today), e.item.customerName).joinToString(" · "),
@@ -109,10 +139,10 @@ fun SearchScreen(
                 }
             }
         }
-        if (res.notes.isNotEmpty()) {
-            item("hn") { SectionLabel("یادداشت‌ها") }
-            items(res.notes, key = { "n${it.item.id}" }) { n ->
-                ResultRow(onClick = { (n.item.caseId?.let(onOpenCase) ?: n.item.customerId?.let(onOpenCustomer)) }) {
+        if (visibleNotes.isNotEmpty()) {
+            item("hn") { SectionLabel(if (filter == SearchFilter.FILES) "فایل‌ها" else if (filter == SearchFilter.NOTES) "یادداشت‌ها" else "یادداشت‌ها و فایل‌ها") }
+            items(visibleNotes, key = { "n${it.item.id}" }) { n ->
+                ResultRow(onClick = { (n.item.caseId?.let(onOpenCase) ?: n.item.customerId?.let(onOpenCustomer) ?: onOpenInbox()) }) {
                     Text(Digits.fa(Tags.strip(n.item.text).ifEmpty { n.item.text.ifEmpty { n.item.fileName.orEmpty() } }), style = MaterialTheme.typography.bodyLarge, maxLines = 3)
                     Text(
                         listOfNotNull(RelativeTime.ago(n.item.createdAt, System.currentTimeMillis()), n.customerName).joinToString(" · "),

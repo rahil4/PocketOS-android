@@ -207,6 +207,7 @@ fun BoardRoot(root: RootViewModel = hiltViewModel()) {
                 SearchScreen(
                     onBack = { nav.popBackStack() }, onOpenCustomer = { nav.navigate("customer/$it") },
                     onOpenCase = { nav.navigate("case/$it") }, onOpenTag = { nav.navigate("tag/" + Uri.encode(it)) },
+                    onOpenInbox = { nav.navigate(INBOX) },
                 )
             }
             composable(Tab.Calendar.route) {

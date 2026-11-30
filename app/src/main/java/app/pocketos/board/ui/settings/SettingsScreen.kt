@@ -149,7 +149,9 @@ fun SettingsScreen(onBack: () -> Unit, onOpenTrash: () -> Unit, vm: SettingsView
             SurfaceCard {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("پشتیبان", style = MaterialTheme.typography.titleMedium)
-                    Text(b.status, style = MaterialTheme.typography.bodyMedium, color = if (b.status.startsWith("✓")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                    Text("داده‌ها: ${b.status}", style = MaterialTheme.typography.bodyMedium)
+                    Text("عکس‌ها و فایل‌ها: ${b.filesStatus}", style = MaterialTheme.typography.bodyMedium)
+                    Text("برای نسخه‌های قدیمی، نوع آخرین پشتیبان مشخص نیست؛ پس از تهیهٔ پشتیبان جدید این وضعیت ثبت می‌شود.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted)
                     Text(
                         "پشتیبان داخل اپ نمی‌ماند؛ هر جا انتخاب کنید ذخیره می‌شود (گوشی، Google Drive، …). فایل را جایی امن نگه دارید.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted,
@@ -160,7 +162,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenTrash: () -> Unit, vm: SettingsView
                         "پشتیبانِ عکس‌ها بدون «داده‌ها» به کار نمی‌آید؛ هر دو را با هم نگه دارید. «داده‌ها» کوچک است؛ هفته‌ای یک‌بار کافی است، و «عکس‌ها و فایل‌ها» هر چند وقت یک‌بار.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted,
                     )
-                    CheckRow("هر جمعه صبح، اعلان «یک نسخه‌ی پشتیبان بگیر» (اگر ۷ روز نگرفته باشید)", s.backupRemind) { c -> vm.update { it.copy(backupRemind = c) } }
+                    CheckRow("هر جمعه صبح، اعلان «یک نسخه‌ی پشتیبان بگیر» (اگر ۷ روز پشتیبان داده‌ها نگرفته باشید)", s.backupRemind) { c -> vm.update { it.copy(backupRemind = c) } }
                     Pill("بازیابی از پشتیبان (خود اپ یا وب‌اپ)…") { openBackup.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }
                 }
             }

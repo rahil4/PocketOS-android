@@ -414,6 +414,18 @@ interface TaskDao {
     )
     fun observeOpenRange(from: String, to: String, limit: Int): Flow<List<CalTaskRow>>
 
+    @Query(
+        """SELECT t.*, c.name AS customerName, k.title AS caseTitle, c.searchText AS customerSearch, k.searchText AS caseSearch
+           FROM tasks t LEFT JOIN customers c ON c.id = t.customerId LEFT JOIN cases k ON k.id = t.caseId
+           WHERE t.deletedAt IS NULL AND (c.id IS NULL OR c.deletedAt IS NULL) AND (k.id IS NULL OR k.deletedAt IS NULL)
+             AND ((:filter = 'today' AND t.doneAt IS NULL AND t.dueDay = :today)
+               OR (:filter = 'overdue' AND t.doneAt IS NULL AND t.dueDay < :today)
+               OR (:filter = 'future' AND t.doneAt IS NULL AND t.dueDay > :today)
+               OR (:filter = 'done' AND t.doneAt IS NOT NULL))
+           ORDER BY CASE WHEN :filter = 'done' THEN t.doneAt END DESC, t.dueDay, t.id LIMIT 201""",
+    )
+    fun observeFiltered(today: String, filter: String): Flow<List<CalTaskRow>>
+
     @Query("SELECT COUNT(*) FROM tasks WHERE deletedAt IS NULL AND doneAt IS NULL AND dueDay < :before")
     fun observeOverdueCount(before: String): Flow<Int>
 

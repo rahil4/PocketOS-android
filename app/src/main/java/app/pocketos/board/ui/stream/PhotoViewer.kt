@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,9 +45,12 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import app.pocketos.board.data.PhotoGallery
 import app.pocketos.board.data.db.ItemEntity
+import app.pocketos.board.domain.Jalali
 import coil.compose.AsyncImage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
 
 internal fun boundedPhotoOffset(offset: Offset, scale: Float, size: IntSize): Offset {
     if (scale <= 1f || size.width <= 0 || size.height <= 0) return Offset.Zero
@@ -65,13 +70,31 @@ fun PhotoViewer(item: ItemEntity, vm: StreamViewModel, onClose: () -> Unit) {
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     var saving by remember { mutableStateOf(false) }
     var imageError by remember(path) { mutableStateOf(false) }
+    var displayName by remember(path) { mutableStateOf(item.fileName.orEmpty()) }
+    var draftName by remember(path) { mutableStateOf("") }
+    var renameDialog by remember(path) { mutableStateOf(false) }
+    val validName = draftName.isNotBlank() && draftName.trim().length <= 150 && '/' !in draftName && '\\' !in draftName
+    val date = remember(item.createdAt) { Jalali.format(Instant.ofEpochMilli(item.createdAt).atZone(ZoneId.systemDefault()).toLocalDate()) }
+
+    if (renameDialog) {
+        AlertDialog(
+            onDismissRequest = { renameDialog = false },
+            title = { Text("تغییر نام نمایشی عکس") },
+            text = { OutlinedTextField(draftName, { draftName = it }, singleLine = true, label = { Text("نام عکس") }, isError = !validName) },
+            confirmButton = { TextButton(onClick = {
+                val name = draftName.trim()
+                vm.renameFile(item, name) { displayName = name; renameDialog = false }
+            }, enabled = validName) { Text("ذخیره") } },
+            dismissButton = { TextButton({ renameDialog = false }) { Text("انصراف") } },
+        )
+    }
 
     fun saveToGallery() {
         if (saving) return
         saving = true
         scope.launch {
             try {
-                PhotoGallery.save(ctx.applicationContext, vm.files.file(path), item.fileName, item.mime)
+                PhotoGallery.save(ctx.applicationContext, vm.files.file(path), displayName, item.mime)
                 Toast.makeText(ctx, "عکس در گالری ذخیره شد", Toast.LENGTH_SHORT).show()
             } catch (e: CancellationException) {
                 throw e
@@ -90,6 +113,13 @@ fun PhotoViewer(item: ItemEntity, vm: StreamViewModel, onClose: () -> Unit) {
 
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxSize().background(Color.Black).statusBarsPadding().navigationBarsPadding()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(displayName.ifBlank { "عکس" }, color = Color.White, maxLines = 1)
+                    Text("ثبت: $date", color = Color.LightGray)
+                }
+                TextButton({ draftName = displayName; renameDialog = true }) { Text("تغییر نام", color = Color.White) }
+            }
             Box(
                 Modifier.weight(1f).fillMaxWidth().clipToBounds().onSizeChanged {
                     viewport = it

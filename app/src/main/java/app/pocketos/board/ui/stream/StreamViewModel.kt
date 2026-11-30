@@ -25,6 +25,7 @@ import app.pocketos.board.domain.Tags
 import app.pocketos.board.domain.When
 import app.pocketos.board.ui.UiMessenger
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -270,6 +271,20 @@ class StreamViewModel @Inject constructor(
     // ── مورد ──
     fun pin(i: ItemEntity) {
         viewModelScope.launch { itemRepo.setPinned(i.id, i.pinnedAt == null) }
+    }
+
+    fun renameFile(i: ItemEntity, name: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            try {
+                itemRepo.renameFile(i.id, name)
+                onSuccess()
+                ui.show("نام نمایشی تغییر کرد")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                ui.show("تغییر نام ممکن نشد")
+            }
+        }
     }
 
     fun editNote(i: ItemEntity, text: String) {
