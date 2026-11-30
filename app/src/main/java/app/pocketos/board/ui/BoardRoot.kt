@@ -170,7 +170,6 @@ fun BoardRoot(root: RootViewModel = hiltViewModel()) {
                     onOpenCase = { nav.navigate("case/$it") },
                     onOpenTag = { nav.navigate("tag/" + Uri.encode(it)) },
                     onOpenAttention = { nav.navigate(ATTENTION) },
-                    onOpenCalendar = { nav.navigate(Tab.Calendar.route) { launchSingleTop = true } },
                     onOpenTomorrow = { day ->
                         root.calendarTarget.request.value = day
                         nav.navigate(Tab.Calendar.route) { launchSingleTop = true }

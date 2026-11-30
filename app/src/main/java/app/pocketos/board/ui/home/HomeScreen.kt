@@ -51,7 +51,6 @@ fun HomeScreen(
     onOpenCase: (Long) -> Unit,
     onOpenTag: (String) -> Unit,
     onOpenAttention: () -> Unit,
-    onOpenCalendar: () -> Unit,
     onOpenTomorrow: (java.time.LocalDate) -> Unit,
     onOpenInbox: () -> Unit,
     onOpenEvening: () -> Unit,
@@ -101,9 +100,6 @@ fun HomeScreen(
                 }
             }
             item("growth") { GrowthCard(tree) }
-            item("cal") {
-                HomeLinkCard("تقویم و کارهای روز", "برنامه و کارهای روزانه", R.drawable.ic_cal, onOpenCalendar)
-            }
             item("inbox") {
                 HomeLinkCard(
                     "صندوق ورودی",
