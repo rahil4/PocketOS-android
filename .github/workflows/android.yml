@@ -39,6 +39,7 @@ jobs:
         run: |
           if [ -f app-test.log ]; then
             grep -E -C 3 '(^e: |error:|FAILED|What went wrong|Exception)' app-test.log | tail -100 >> "$GITHUB_STEP_SUMMARY" || true
+            grep -E '(^e: |error:|FAILED|What went wrong|Exception)' app-test.log | head -20 | while IFS= read -r line; do echo "::error::$line"; done || true
           fi
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
