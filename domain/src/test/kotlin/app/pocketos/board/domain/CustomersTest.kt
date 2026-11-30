@@ -32,6 +32,8 @@ class CustomersTest {
         assertEquals("09121234567", Phone.normalize("0098-912-1234567"))
         assertEquals("02112345678", Phone.normalize("021-12345678"))
         assertEquals("۰۹۱۲ ۱۲۳ ۴۵۶۷", Phone.display("09121234567"))
+        assertEquals("۰۹۱۲ ۰۷۶ ۷۲۷۴", Phone.display("09120767274"))
+        assertEquals("۰۹۱۲ ۰۷۶ ۷۲۷۴", Phone.display("+98 912 076 7274"))
     }
 
     @Test

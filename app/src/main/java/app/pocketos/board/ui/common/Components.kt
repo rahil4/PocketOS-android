@@ -27,11 +27,25 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.pocketos.board.domain.Names
+import app.pocketos.board.domain.Phone
 import app.pocketos.board.ui.theme.board
+
+/** شماره‌ها حتی در صفحهٔ راست‌به‌چپ باید از چپ به راست خوانده شوند. */
+@Composable
+fun PhoneText(phone: String, modifier: Modifier = Modifier, small: Boolean = false) {
+    Text(
+        Phone.display(phone),
+        modifier = modifier,
+        style = (if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium)
+            .copy(textDirection = TextDirection.Ltr),
+        color = MaterialTheme.board.muted,
+    )
+}
 
 /** رنگ نوار پرونده؛ با id % 6 (ذخیره نمی‌شود). */
 @Composable

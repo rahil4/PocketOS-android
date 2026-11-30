@@ -30,11 +30,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pocketos.board.domain.DayLabel
 import app.pocketos.board.domain.Digits
-import app.pocketos.board.domain.Phone
 import app.pocketos.board.domain.RelativeTime
 import app.pocketos.board.domain.Tags
 import app.pocketos.board.ui.common.Avatar
 import app.pocketos.board.ui.common.EmptyNote
+import app.pocketos.board.ui.common.PhoneText
 import app.pocketos.board.ui.common.Pill
 import app.pocketos.board.ui.common.SectionLabel
 import app.pocketos.board.ui.common.SurfaceCard
@@ -112,7 +112,7 @@ fun SearchScreen(
             items(res.customers, key = { "c${it.id}" }) { c ->
                 ResultRow(onClick = { onOpenCustomer(c.id) }, lead = { Avatar(c.name, c.id, 34.dp) }) {
                     Text(c.name, style = MaterialTheme.typography.titleMedium)
-                    if (c.phone.isNotBlank()) Text(Phone.display(c.phone), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted)
+                    if (c.phone.isNotBlank()) PhoneText(c.phone, small = true)
                 }
             }
         }

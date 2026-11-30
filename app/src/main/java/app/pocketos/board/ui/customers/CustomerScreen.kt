@@ -1,16 +1,24 @@
 package app.pocketos.board.ui.customers
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -25,19 +33,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pocketos.board.domain.CaseStatus
 import app.pocketos.board.domain.DayLabel
 import app.pocketos.board.domain.Digits
-import app.pocketos.board.domain.Phone
+import app.pocketos.board.R
 import app.pocketos.board.ui.common.Avatar
 import app.pocketos.board.ui.common.CaseFormDialog
 import app.pocketos.board.ui.common.CustomerCard
 import app.pocketos.board.ui.common.CustomerFormDialog
 import app.pocketos.board.ui.common.CustomerPickerDialog
 import app.pocketos.board.ui.common.PickItem
+import app.pocketos.board.ui.common.PhoneText
 import app.pocketos.board.ui.common.Pill
 import app.pocketos.board.ui.common.SectionLabel
 import app.pocketos.board.ui.common.StripeCard
@@ -106,36 +116,44 @@ fun CustomerScreen(
             item { TextButton(onBack) { Text("‹ متقاضی‌ها") } }
             item {
                 CustomerCard(radius = 18.dp) {
-                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Avatar(c.name, c.id, 54.dp)
-                        Column(Modifier.weight(1f)) {
-                            Text((if (c.pinnedAt != null) "★ " else "") + c.name, style = MaterialTheme.typography.titleLarge)
-                            if (c.phone.isNotBlank()) Text(Phone.display(c.phone), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.board.muted)
-                            if (c.archivedAt != null) Text("بایگانی‌شده", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted)
+                    Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Avatar(c.name, c.id, 54.dp)
+                            Column(Modifier.weight(1f).padding(top = 5.dp)) {
+                                Text((if (c.pinnedAt != null) "★ " else "") + c.name, style = MaterialTheme.typography.titleLarge)
+                                if (c.phone.isNotBlank()) PhoneText(c.phone)
+                                if (c.archivedAt != null) Text("بایگانی‌شده", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted)
+                            }
+                            Box {
+                                IconButton(onClick = { menu = true }) {
+                                    Icon(painterResource(R.drawable.ic_more_horizontal), contentDescription = "بیشتر", tint = MaterialTheme.colorScheme.onSurface)
+                                }
+                                DropdownMenu(menu, { menu = false }) {
+                                    DropdownMenuItem({ Text("ویرایش نام و تلفن") }, { menu = false; edit = true })
+                                    DropdownMenuItem(
+                                        { Text(if (c.pinnedAt != null) "برداشتن ستاره" else "★ ستاره‌دار کردن") },
+                                        { menu = false; vm.setStar(c.pinnedAt == null) },
+                                    )
+                                    DropdownMenuItem({ Text("ادغام با متقاضی دیگر…") }, { menu = false; merge = true })
+                                    DropdownMenuItem(
+                                        { Text(if (c.archivedAt != null) "برگرداندن از بایگانی" else "بایگانی") },
+                                        { menu = false; vm.setArchived(c.archivedAt == null) },
+                                    )
+                                    DropdownMenuItem({ Text("حذف (به سطل بازیافت)") }, { menu = false; vm.delete(c.name) })
+                                }
+                            }
                         }
-                    }
-                }
-            }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (c.phone.isNotBlank()) {
-                        Pill("تماس") { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${c.phone}"))) }
-                        Pill("پیام") { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${c.phone}"))) }
-                    }
-                    Column {
-                        Pill("⋯ بیشتر") { menu = true }
-                        DropdownMenu(menu, { menu = false }) {
-                            DropdownMenuItem({ Text("ویرایش نام و تلفن") }, { menu = false; edit = true })
-                            DropdownMenuItem(
-                                { Text(if (c.pinnedAt != null) "برداشتن ستاره" else "★ ستاره‌دار کردن") },
-                                { menu = false; vm.setStar(c.pinnedAt == null) },
-                            )
-                            DropdownMenuItem({ Text("ادغام با متقاضی دیگر…") }, { menu = false; merge = true })
-                            DropdownMenuItem(
-                                { Text(if (c.archivedAt != null) "برگرداندن از بایگانی" else "بایگانی") },
-                                { menu = false; vm.setArchived(c.archivedAt == null) },
-                            )
-                            DropdownMenuItem({ Text("حذف (به سطل بازیافت)") }, { menu = false; vm.delete(c.name) })
+                        if (c.phone.isNotBlank()) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                IconButton(onClick = {
+                                    try { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", c.phone, null))) }
+                                    catch (_: ActivityNotFoundException) { Toast.makeText(context, "برنامه‌ای برای تماس پیدا نشد", Toast.LENGTH_SHORT).show() }
+                                }) { Icon(Icons.Filled.Phone, contentDescription = "تماس", tint = MaterialTheme.board.cu) }
+                                IconButton(onClick = {
+                                    try { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", c.phone, null))) }
+                                    catch (_: ActivityNotFoundException) { Toast.makeText(context, "برنامه‌ای برای پیام پیدا نشد", Toast.LENGTH_SHORT).show() }
+                                }) { Icon(painterResource(R.drawable.ic_message), contentDescription = "پیام", tint = MaterialTheme.board.cu) }
+                            }
                         }
                     }
                 }
