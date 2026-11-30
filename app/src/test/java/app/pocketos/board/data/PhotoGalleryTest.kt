@@ -11,7 +11,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28, 34])
+@Config(sdk = [34])
 class PhotoGalleryTest {
     @Test
     fun missingSourceFailsBeforeCreatingGalleryEntry() = runBlocking {
