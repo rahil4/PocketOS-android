@@ -43,13 +43,13 @@ import app.pocketos.board.domain.Digits
 import app.pocketos.board.R
 import app.pocketos.board.ui.common.Avatar
 import app.pocketos.board.ui.common.CaseFormDialog
+import app.pocketos.board.ui.common.CollapsibleSectionHeader
 import app.pocketos.board.ui.common.CustomerCard
 import app.pocketos.board.ui.common.CustomerFormDialog
 import app.pocketos.board.ui.common.CustomerPickerDialog
 import app.pocketos.board.ui.common.PickItem
 import app.pocketos.board.ui.common.PhoneText
 import app.pocketos.board.ui.common.Pill
-import app.pocketos.board.ui.common.SectionLabel
 import app.pocketos.board.ui.common.StripeCard
 import app.pocketos.board.ui.common.stripeColor
 import app.pocketos.board.ui.stream.CaptureBar
@@ -80,6 +80,9 @@ fun CustomerScreen(
     var newCase by rememberSaveable { mutableStateOf(false) }
     var merge by rememberSaveable { mutableStateOf(false) }
     var closedOpen by rememberSaveable { mutableStateOf(false) }
+    var tasksOpen by rememberSaveable { mutableStateOf(true) }
+    var casesOpen by rememberSaveable { mutableStateOf(true) }
+    var contentOpen by rememberSaveable { mutableStateOf(true) }
 
     // متقاضی حذف یا ادغام شد ← برگرد
     LaunchedEffect(st.loaded, st.customer == null) { if (st.loaded && st.customer == null) onBack() }
@@ -160,24 +163,38 @@ fun CustomerScreen(
             }
             // کارهای بدون پرونده: مستقیم زیر متقاضی
             val rootTasks = ss.tasks
-            if (rootTasks.isNotEmpty()) {
-                item { SectionLabel("کارها") }
+            item("tasks-header") {
+                CollapsibleSectionHeader("کارها", tasksOpen, { tasksOpen = !tasksOpen })
+            }
+            if (tasksOpen) {
+                if (rootTasks.isEmpty() && ss.loaded) item("tasks-empty") { app.pocketos.board.ui.common.EmptyNote("کاری ثبت نشده است.") }
                 items(rootTasks, key = { "t${it.id}" }) { TaskRow(it, stream, onOpenTag) }
             }
-            item { SectionLabel("پرونده‌ها") }
-            items(open, key = { "c${it.id}" }) { k ->
-                CaseCard(k.id, k.title, k.status, k.dueDay, vm.today, { onOpenCase(k.id) })
-            }
-            item { Pill("＋ پروندهٔ تازه", primary = true) { newCase = true } }
-            if (closed.isNotEmpty()) {
-                item {
-                    TextButton({ closedOpen = !closedOpen }) {
-                        Text((if (closedOpen) "▾" else "▸") + Digits.fa(" نهایی و آرشیو (${closed.size})"))
+            item("cases-header") {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        CollapsibleSectionHeader("پرونده‌ها", casesOpen, { casesOpen = !casesOpen })
+                    }
+                    IconButton(onClick = { newCase = true }) {
+                        Icon(painterResource(R.drawable.ic_plus), contentDescription = "پروندهٔ تازه", tint = MaterialTheme.colorScheme.primary)
                     }
                 }
-                if (closedOpen) items(closed, key = { "x${it.id}" }) { k -> CaseCard(k.id, k.title, k.status, k.dueDay, vm.today, { onOpenCase(k.id) }) {} }
             }
-            historySection(ss, stream, nowMillis, onOpenTag) { overlays.viewer = it }
+            if (casesOpen) {
+                if (open.isEmpty() && closed.isEmpty()) item("cases-empty") { app.pocketos.board.ui.common.EmptyNote("پرونده‌ای ثبت نشده است.") }
+                items(open, key = { "c${it.id}" }) { k ->
+                    CaseCard(k.id, k.title, k.status, k.dueDay, vm.today, { onOpenCase(k.id) })
+                }
+                if (closed.isNotEmpty()) {
+                    item {
+                        TextButton({ closedOpen = !closedOpen }) {
+                            Text((if (closedOpen) "▾" else "▸") + Digits.fa(" نهایی و آرشیو (${closed.size})"))
+                        }
+                    }
+                    if (closedOpen) items(closed, key = { "x${it.id}" }) { k -> CaseCard(k.id, k.title, k.status, k.dueDay, vm.today, { onOpenCase(k.id) }) {} }
+                }
+            }
+            historySection(ss, stream, nowMillis, onOpenTag, contentOpen, { contentOpen = !contentOpen }) { overlays.viewer = it }
         }
         CaptureBar(stream, onPickTarget = { overlays.picker = true }, onNote = { overlays.openNote() })
     }

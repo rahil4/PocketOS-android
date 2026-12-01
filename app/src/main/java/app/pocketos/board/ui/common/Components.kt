@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,6 +77,14 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
         color = MaterialTheme.board.muted,
         modifier = modifier.padding(top = 14.dp, bottom = 2.dp),
     )
+}
+
+/** عنوان قابل باز و بسته شدنِ بخش، با همان رفتار سابقهٔ فعالیت‌ها. */
+@Composable
+fun CollapsibleSectionHeader(title: String, expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+    TextButton(onClick = onToggle, modifier = modifier) {
+        Text((if (expanded) "▾ " else "▸ ") + title)
+    }
 }
 
 /** چیپ: خاکستریِ دورخط‌دار؛ انتخاب‌شده = پر از رنگ اصلی؛ amber = دورخط کهربایی. */

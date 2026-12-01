@@ -57,9 +57,9 @@ import app.pocketos.board.domain.Stamp
 import app.pocketos.board.domain.Tags
 import app.pocketos.board.domain.When
 import app.pocketos.board.ui.common.Chip
+import app.pocketos.board.ui.common.CollapsibleSectionHeader
 import app.pocketos.board.ui.common.EmptyNote
 import app.pocketos.board.ui.common.Pill
-import app.pocketos.board.ui.common.SectionLabel
 import app.pocketos.board.ui.common.SurfaceCard
 import app.pocketos.board.ui.common.TagChip
 import app.pocketos.board.ui.theme.board
@@ -160,41 +160,45 @@ fun LazyListScope.historySection(
     vm: StreamViewModel,
     nowMillis: Long,
     onTag: (String) -> Unit,
+    contentOpen: Boolean,
+    onToggleContent: () -> Unit,
     onViewPhoto: (ItemEntity) -> Unit,
 ) {
-    item("h-label") { SectionLabel("یادداشت‌ها و فایل‌ها") }
-    val kinds = KIND_LABELS.filter { (k, _) -> (st.kinds[k] ?: 0) > 0 }
-    if (kinds.isNotEmpty()) {
-        item("h-chips") {
-            androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                item { Chip("همه", selected = st.kind == null) { vm.setKind(null) } }
-                kinds.forEach { (k, label) -> item(k) { Chip(Digits.fa("$label · ${st.kinds[k]}"), selected = st.kind == k) { vm.setKind(k) } } }
-            }
-        }
-    }
-    if (st.pinned.isNotEmpty()) {
-        items(st.pinned.size, key = { "p${st.pinned[it].id}" }) { ItemCard(st.pinned[it], vm, nowMillis, onTag, onViewPhoto) }
-    }
-    if (st.kind == ItemKind.PHOTO) {
-        val photos = st.items.filter { it.filePath != null }
-        val rows = photos.chunked(3)
-        items(rows.size, key = { "g${rows[it].first().id}" }) { r ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                rows[r].forEach { p ->
-                    AsyncImage(
-                        model = vm.files.file(p.filePath!!), contentDescription = null, contentScale = ContentScale.Crop,
-                        modifier = Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(8.dp)).clickable { onViewPhoto(p) },
-                    )
+    item("h-label") { CollapsibleSectionHeader("یادداشت‌ها و فایل‌ها", contentOpen, onToggleContent) }
+    if (contentOpen) {
+        val kinds = KIND_LABELS.filter { (k, _) -> (st.kinds[k] ?: 0) > 0 }
+        if (kinds.isNotEmpty()) {
+            item("h-chips") {
+                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    item { Chip("همه", selected = st.kind == null) { vm.setKind(null) } }
+                    kinds.forEach { (k, label) -> item(k) { Chip(Digits.fa("$label · ${st.kinds[k]}"), selected = st.kind == k) { vm.setKind(k) } } }
                 }
-                repeat(3 - rows[r].size) { Box(Modifier.weight(1f)) }
             }
         }
-    } else {
-        items(st.items.size, key = { "i${st.items[it].id}" }) { ItemCard(st.items[it], vm, nowMillis, onTag, onViewPhoto) }
-    }
-    if (st.hasMore) item("more") { TextButton({ vm.showMore() }) { Text("نمایش موارد قدیمی‌تر") } }
-    if (st.loaded && st.items.isEmpty() && st.pinned.isEmpty()) {
-        item("empty") { EmptyNote(if (st.kind == null) "هنوز یادداشت یا فایلی ثبت نشده." else "چیزی از این نوع نیست.") }
+        if (st.pinned.isNotEmpty()) {
+            items(st.pinned.size, key = { "p${st.pinned[it].id}" }) { ItemCard(st.pinned[it], vm, nowMillis, onTag, onViewPhoto) }
+        }
+        if (st.kind == ItemKind.PHOTO) {
+            val photos = st.items.filter { it.filePath != null }
+            val rows = photos.chunked(3)
+            items(rows.size, key = { "g${rows[it].first().id}" }) { r ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    rows[r].forEach { p ->
+                        AsyncImage(
+                            model = vm.files.file(p.filePath!!), contentDescription = null, contentScale = ContentScale.Crop,
+                            modifier = Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(8.dp)).clickable { onViewPhoto(p) },
+                        )
+                    }
+                    repeat(3 - rows[r].size) { Box(Modifier.weight(1f)) }
+                }
+            }
+        } else {
+            items(st.items.size, key = { "i${st.items[it].id}" }) { ItemCard(st.items[it], vm, nowMillis, onTag, onViewPhoto) }
+        }
+        if (st.hasMore) item("more") { TextButton({ vm.showMore() }) { Text("نمایش موارد قدیمی‌تر") } }
+        if (st.loaded && st.items.isEmpty() && st.pinned.isEmpty()) {
+            item("empty") { EmptyNote(if (st.kind == null) "هنوز یادداشت یا فایلی ثبت نشده." else "چیزی از این نوع نیست.") }
+        }
     }
     item("activity") {
         var expanded by rememberSaveable { mutableStateOf(false) }

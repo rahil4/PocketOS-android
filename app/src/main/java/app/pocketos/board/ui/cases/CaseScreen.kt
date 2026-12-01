@@ -26,6 +26,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pocketos.board.domain.CaseStatus
 import app.pocketos.board.domain.DayLabel
+import app.pocketos.board.ui.common.CollapsibleSectionHeader
 import app.pocketos.board.ui.common.CaseFormDialog
 import app.pocketos.board.ui.common.Crumb
 import app.pocketos.board.ui.common.Chip
@@ -60,6 +61,8 @@ fun CaseScreen(
     val overlays = rememberOverlayState()
     var edit by rememberSaveable { mutableStateOf(false) }
     var move by rememberSaveable { mutableStateOf(false) }
+    var tasksOpen by rememberSaveable { mutableStateOf(true) }
+    var contentOpen by rememberSaveable { mutableStateOf(true) }
 
     LaunchedEffect(st.loaded, st.case == null) { if (st.loaded && st.case == null) onBack() }
     val k = st.case ?: return
@@ -121,11 +124,12 @@ fun CaseScreen(
                     Pill("حذف") { vm.delete(k.title) }
                 }
             }
-            if (ss.tasks.isNotEmpty()) {
-                item { SectionLabel("کارها") }
+            item("tasks-header") { CollapsibleSectionHeader("کارها", tasksOpen, { tasksOpen = !tasksOpen }) }
+            if (tasksOpen) {
+                if (ss.tasks.isEmpty() && ss.loaded) item("tasks-empty") { app.pocketos.board.ui.common.EmptyNote("کاری ثبت نشده است.") }
                 items(ss.tasks, key = { "t${it.id}" }) { TaskRow(it, stream, onOpenTag) }
             }
-            historySection(ss, stream, nowMillis, onOpenTag) { overlays.viewer = it }
+            historySection(ss, stream, nowMillis, onOpenTag, contentOpen, { contentOpen = !contentOpen }) { overlays.viewer = it }
         }
         CaptureBar(stream, onPickTarget = { overlays.picker = true }, onNote = { overlays.openNote() })
     }
