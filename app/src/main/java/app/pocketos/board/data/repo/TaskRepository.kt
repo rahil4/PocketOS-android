@@ -33,6 +33,8 @@ class TaskRepository @Inject constructor(
 
     fun observeOpenByCase(caseId: Long): Flow<List<TaskEntity>> = tasks.observeOpenByCase(caseId)
 
+    fun observeUnscheduled() = tasks.observeUnscheduled()
+
     private fun today(): LocalDate = LocalDate.now(clock)
 
     private fun parse(day: String?): LocalDate? = day?.let { runCatching { LocalDate.parse(it) }.getOrNull() }

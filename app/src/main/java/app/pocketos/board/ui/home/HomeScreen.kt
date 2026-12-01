@@ -54,6 +54,7 @@ fun HomeScreen(
     onOpenAttention: () -> Unit,
     onOpenTomorrow: (java.time.LocalDate) -> Unit,
     onOpenInbox: () -> Unit,
+    onOpenWarehouse: () -> Unit,
     onOpenEvening: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenChat: () -> Unit,
@@ -126,6 +127,9 @@ fun HomeScreen(
                         }
                     }
                 }
+            }
+            item("warehouse") {
+                HomeLinkCard("انبار", "کارهای بدون تاریخ", R.drawable.ic_note, onOpenWarehouse)
             }
             item("inbox") {
                 HomeLinkCard(

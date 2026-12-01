@@ -54,6 +54,7 @@ import app.pocketos.board.ui.chat.ChatScreen
 import app.pocketos.board.domain.NavTarget
 import app.pocketos.board.ui.settings.SettingsScreen
 import app.pocketos.board.ui.inbox.InboxScreen
+import app.pocketos.board.ui.warehouse.WarehouseScreen
 import app.pocketos.board.ui.tags.TagScreen
 import app.pocketos.board.ui.trash.TrashScreen
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -70,6 +71,7 @@ private const val CUSTOMER = "customer/{id}"
 private const val CASE = "case/{id}"
 private const val TRASH = "trash"
 private const val INBOX = "inbox"
+private const val WAREHOUSE = "warehouse"
 private const val ATTENTION = "attention"
 private const val EVENING = "evening"
 private const val SEARCH = "search?q={q}"
@@ -135,7 +137,7 @@ fun BoardRoot(root: RootViewModel = hiltViewModel()) {
                     Tab.entries.forEach { tab ->
                         val on = when (tab) {
                             Tab.Customers -> inCustomers
-                            Tab.Home -> current == Tab.Home.route || current == ATTENTION || current == EVENING || current == SEARCH || current == SETTINGS || current == CHAT
+                            Tab.Home -> current == Tab.Home.route || current == ATTENTION || current == EVENING || current == SEARCH || current == SETTINGS || current == CHAT || current == WAREHOUSE
                             else -> current == tab.route
                         }
                         val color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.board.muted
@@ -175,6 +177,7 @@ fun BoardRoot(root: RootViewModel = hiltViewModel()) {
                         nav.navigate(Tab.Calendar.route) { launchSingleTop = true }
                     },
                     onOpenInbox = { nav.navigate(INBOX) },
+                    onOpenWarehouse = { nav.navigate(WAREHOUSE) },
                     onOpenEvening = { nav.navigate(EVENING) },
                     onOpenSearch = { nav.navigate("search?q=") },
                     onOpenChat = { nav.navigate(CHAT) },
@@ -234,6 +237,9 @@ fun BoardRoot(root: RootViewModel = hiltViewModel()) {
                 )
             }
             composable(TRASH) { TrashScreen(onBack = { nav.popBackStack() }) }
+            composable(WAREHOUSE) {
+                WarehouseScreen(onBack = { nav.popBackStack() }, onOpenTag = { nav.navigate("tag/" + Uri.encode(it)) })
+            }
             composable(INBOX) { InboxScreen(onBack = { nav.popBackStack() }, onOpenTag = { nav.navigate("tag/" + Uri.encode(it)) }) }
             composable(TAG, arguments = listOf(navArgument("name") { type = NavType.StringType })) {
                 TagScreen(onBack = { nav.popBackStack() })

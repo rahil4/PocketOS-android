@@ -61,6 +61,33 @@ class TaskItemTest {
     private suspend fun open(customerId: Long) = tasks.observeOpenByCustomer(customerId).first()
 
     @Test
+    fun warehouseShowsOnlyOpenUndatedTasksAcrossDestinations() = runBlocking {
+        val c = customers.create("الف")
+        val k = cases.create(c, "پرونده")
+        val inbox = tasks.create(Target.Inbox, "صندوق", null)
+        val root = tasks.create(Target(c), "ریشه", null)
+        val case = tasks.create(Target(null, k), "پرونده", null)
+        tasks.create(Target(c), "تاریخ‌دار", today)
+        val done = tasks.create(Target(c), "انجام‌شده", null)
+        tasks.done(done)
+        val deleted = tasks.create(Target(c), "حذف‌شده", null)
+        tasks.delete(deleted)
+        suspend fun ids() = tasks.observeUnscheduled().first().map { it.task.id }.toSet()
+        assertEquals(setOf(inbox, root, case), ids())
+        val rows = tasks.observeUnscheduled().first()
+        assertEquals("الف", rows.single { it.task.id == root }.customerName)
+        assertEquals("پرونده", rows.single { it.task.id == case }.caseTitle)
+        tasks.setDay(root, today)
+        assertEquals(setOf(inbox, case), ids())
+        tasks.edit(root, "ریشه", null, null)
+        assertEquals(setOf(inbox, root, case), ids())
+        cases.delete(k)
+        assertEquals(setOf(inbox, root), ids())
+        cases.restore(k)
+        assertEquals(setOf(inbox, root, case), ids())
+    }
+
+    @Test
     fun doneCreatesHistoryEventAndUndoneRemovesIt() = runBlocking {
         val c = customers.create("الف")
         val t = tasks.create(Target(c), "تحویل نقشه #اداره", today)

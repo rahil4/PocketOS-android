@@ -193,6 +193,18 @@ class StreamViewModel @Inject constructor(
     private fun dest(customerId: Long?): Target =
         if (customerId != null && target.value.isInbox) Target(customerId, null) else target.value
 
+    val unscheduledTasks = taskRepo.observeUnscheduled()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun saveUnscheduledTask(text: String, customerId: Long? = null) {
+        if (text.isBlank()) return
+        val destination = dest(customerId)
+        viewModelScope.launch {
+            val id = taskRepo.create(destination, text, null)
+            ui.show("کار بدون تاریخ در انبار ثبت شد", "بازگردانی") { taskRepo.delete(id) }
+        }
+    }
+
     fun saveNote(text: String, customerId: Long? = null) {
         if (text.isBlank()) return
         viewModelScope.launch { added(itemRepo.add(dest(customerId), ItemKind.TEXT, text)) }
