@@ -61,6 +61,8 @@ data class StreamState(
     val hasMore: Boolean = false,
     val kind: String? = null,
     val loaded: Boolean = false,
+    val events: List<ItemEntity> = emptyList(),
+    val hasMoreEvents: Boolean = false,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -83,6 +85,7 @@ class StreamViewModel @Inject constructor(
     private val scope = MutableStateFlow<StreamScope?>(null)
     private val kind = MutableStateFlow<String?>(null)
     private val limit = MutableStateFlow(PAGE)
+    private val eventLimit = MutableStateFlow(PAGE)
 
     /** متقاضی‌های فعال (برای پیشنهاد نام در یادداشت‌های صندوق). */
     val activeCustomers: StateFlow<List<CustomerEntity>> =
@@ -101,6 +104,7 @@ class StreamViewModel @Inject constructor(
         scope.value = s
         kind.value = null
         limit.value = PAGE
+        eventLimit.value = PAGE
         target.value = when (s) {
             is StreamScope.Customer -> Target(s.id, null)
             is StreamScope.Case -> Target(null, s.id)
@@ -130,11 +134,21 @@ class StreamViewModel @Inject constructor(
                 val rootOnly = customerId != null
                 val tasks = if (customerId != null) taskRepo.observeOpenRootByCustomer(customerId) else taskRepo.observeOpenByCase(caseId!!)
                 val stream = combine(kind, limit) { k, l -> k to l }.flatMapLatest { (k, l) ->
-                    itemRepo.observeStream(customerId, caseId, k, l + 1, rootOnly).map { Triple(it, k, l) }
+                    combine(
+                        itemRepo.observeContent(customerId, caseId, rootOnly, k, l + 1),
+                        itemRepo.observeContentPinned(customerId, caseId, rootOnly, k),
+                    ) { rows, pinned -> Triple(rows to pinned, k, l) }
                 }
-                combine(tasks, itemRepo.observePinned(customerId, caseId, rootOnly), stream, itemRepo.observeKindCounts(customerId, caseId, rootOnly)) { t, p, st, c ->
-                    val (rows, k, l) = st
-                    StreamState(t, p, rows.take(l), c.associate { it.kind to it.n }, rows.size > l, k, loaded = true)
+                val events = eventLimit.flatMapLatest { l ->
+                    itemRepo.observeEvents(customerId, caseId, rootOnly, l + 1).map { it to l }
+                }
+                combine(tasks, stream, itemRepo.observeKindCounts(customerId, caseId, rootOnly), events) { t, st, c, eventPage ->
+                    val (content, k, l) = st
+                    val (rows, pinned) = content
+                    val (eventRows, eventPageSize) = eventPage
+                    StreamState(tasks = t, pinned = pinned, items = rows.take(l), kinds = c.associate { it.kind to it.n },
+                        hasMore = rows.size > l, kind = k, loaded = true,
+                        events = eventRows.take(eventPageSize), hasMoreEvents = eventRows.size > eventPageSize)
                 }
             }
         }
@@ -159,6 +173,7 @@ class StreamViewModel @Inject constructor(
 
     fun setKind(k: String?) { kind.value = k; limit.value = PAGE }
     fun showMore() { limit.value += PAGE }
+    fun showMoreEvents() { eventLimit.value += PAGE }
 
     suspend fun tagSuggestions(): List<String> = tagRepo.all().map { it.first }
 

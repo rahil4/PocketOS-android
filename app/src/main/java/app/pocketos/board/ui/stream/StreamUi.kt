@@ -69,7 +69,7 @@ import java.time.ZoneId
 
 private val KIND_LABELS = listOf(
     ItemKind.PHOTO to "عکس", ItemKind.TEXT to "یادداشت", ItemKind.AUDIO to "صدا",
-    ItemKind.FILE to "فایل", ItemKind.PLACE to "موقعیت", ItemKind.EVENT to "✓ انجام‌شده",
+    ItemKind.FILE to "فایل", ItemKind.PLACE to "موقعیت",
 )
 
 private fun toast(ctx: android.content.Context, msg: String) = Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
@@ -154,7 +154,7 @@ fun TaskRow(
 
 // ───────────────────────── سابقه ─────────────────────────
 
-/** سابقه: چیپ‌های نوع، سنجاق‌شده‌ها، مورد‌ها، «نمایش قدیمی‌تر». */
+/** محتوا و رویدادها جداگانه دریافت و صفحه‌بندی می‌شوند. */
 fun LazyListScope.historySection(
     st: StreamState,
     vm: StreamViewModel,
@@ -162,7 +162,7 @@ fun LazyListScope.historySection(
     onTag: (String) -> Unit,
     onViewPhoto: (ItemEntity) -> Unit,
 ) {
-    item("h-label") { SectionLabel("سابقه") }
+    item("h-label") { SectionLabel("یادداشت‌ها و فایل‌ها") }
     val kinds = KIND_LABELS.filter { (k, _) -> (st.kinds[k] ?: 0) > 0 }
     if (kinds.isNotEmpty()) {
         item("h-chips") {
@@ -172,7 +172,7 @@ fun LazyListScope.historySection(
             }
         }
     }
-    if (st.pinned.isNotEmpty() && st.kind == null) {
+    if (st.pinned.isNotEmpty()) {
         items(st.pinned.size, key = { "p${st.pinned[it].id}" }) { ItemCard(st.pinned[it], vm, nowMillis, onTag, onViewPhoto) }
     }
     if (st.kind == ItemKind.PHOTO) {
@@ -194,7 +194,23 @@ fun LazyListScope.historySection(
     }
     if (st.hasMore) item("more") { TextButton({ vm.showMore() }) { Text("نمایش موارد قدیمی‌تر") } }
     if (st.loaded && st.items.isEmpty() && st.pinned.isEmpty()) {
-        item("empty") { EmptyNote(if (st.kind == null) "هنوز چیزی ثبت نشده. از پایین صفحه یادداشت، عکس، صدا یا فایل اضافه کن." else "چیزی از این نوع نیست.") }
+        item("empty") { EmptyNote(if (st.kind == null) "هنوز یادداشت یا فایلی ثبت نشده." else "چیزی از این نوع نیست.") }
+    }
+    item("activity") {
+        var expanded by rememberSaveable { mutableStateOf(false) }
+        Column(Modifier.fillMaxWidth()) {
+            TextButton(onClick = { expanded = !expanded }) {
+                val count = st.kinds[ItemKind.EVENT] ?: 0
+                Text((if (expanded) "▾ " else "▸ ") + Digits.fa("سابقهٔ فعالیت‌ها ($count)"))
+            }
+            if (expanded) {
+                if (st.events.isEmpty()) EmptyNote("هنوز فعالیتی ثبت نشده است.")
+                st.events.forEach { event ->
+                    androidx.compose.runtime.key(event.id) { ItemCard(event, vm, nowMillis, onTag, onViewPhoto) }
+                }
+                if (st.hasMoreEvents) TextButton({ vm.showMoreEvents() }) { Text("نمایش فعالیت‌های قدیمی‌تر") }
+            }
+        }
     }
 }
 

@@ -38,6 +38,15 @@ class ItemRepository @Inject constructor(
 
     fun observeKindCounts(customerId: Long?, caseId: Long?, rootOnly: Boolean = false): Flow<List<KindCount>> = items.observeKindCounts(customerId, caseId, rootOnly)
 
+    fun observeContentPinned(customerId: Long?, caseId: Long?, rootOnly: Boolean, kind: String?) =
+        items.observeContentPinned(customerId, caseId, rootOnly, kind)
+
+    fun observeContent(customerId: Long?, caseId: Long?, rootOnly: Boolean, kind: String?, limit: Int) =
+        items.observeContent(customerId, caseId, rootOnly, kind, limit)
+
+    fun observeEvents(customerId: Long?, caseId: Long?, rootOnly: Boolean, limit: Int) =
+        items.observeEvents(customerId, caseId, rootOnly, limit)
+
     fun observeInbox(): Flow<List<ItemEntity>> = items.observeInbox()
 
     fun observeInboxCount(): Flow<Int> = items.observeInboxCount()

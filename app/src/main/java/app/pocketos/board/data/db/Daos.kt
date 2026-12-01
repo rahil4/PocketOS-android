@@ -310,6 +310,31 @@ interface ItemDao {
     )
     fun observeKindCounts(customerId: Long?, caseId: Long?, rootOnly: Boolean): Flow<List<KindCount>>
 
+    // Separate pagination prevents activity events from consuming the content page (and vice versa).
+    @Query(
+        """SELECT * FROM items WHERE deletedAt IS NULL AND kind != 'event' AND pinnedAt IS NOT NULL
+           AND (:customerId IS NULL OR customerId = :customerId) AND (:caseId IS NULL OR caseId = :caseId)
+           AND (:rootOnly = 0 OR caseId IS NULL) AND (:kind IS NULL OR kind = :kind)
+           ORDER BY pinnedAt DESC, id DESC""",
+    )
+    fun observeContentPinned(customerId: Long?, caseId: Long?, rootOnly: Boolean, kind: String?): Flow<List<ItemEntity>>
+
+    @Query(
+        """SELECT * FROM items WHERE deletedAt IS NULL AND kind != 'event' AND pinnedAt IS NULL
+           AND (:customerId IS NULL OR customerId = :customerId) AND (:caseId IS NULL OR caseId = :caseId)
+           AND (:rootOnly = 0 OR caseId IS NULL) AND (:kind IS NULL OR kind = :kind)
+           ORDER BY createdAt DESC, id DESC LIMIT :limit""",
+    )
+    fun observeContent(customerId: Long?, caseId: Long?, rootOnly: Boolean, kind: String?, limit: Int): Flow<List<ItemEntity>>
+
+    @Query(
+        """SELECT * FROM items WHERE deletedAt IS NULL AND kind = 'event'
+           AND (:customerId IS NULL OR customerId = :customerId) AND (:caseId IS NULL OR caseId = :caseId)
+           AND (:rootOnly = 0 OR caseId IS NULL)
+           ORDER BY createdAt DESC, id DESC LIMIT :limit""",
+    )
+    fun observeEvents(customerId: Long?, caseId: Long?, rootOnly: Boolean, limit: Int): Flow<List<ItemEntity>>
+
     @Query(
         """SELECT * FROM items WHERE customerId IS NULL AND caseId IS NULL AND deletedAt IS NULL
            ORDER BY createdAt DESC, id DESC LIMIT 80""",

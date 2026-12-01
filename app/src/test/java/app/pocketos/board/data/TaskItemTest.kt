@@ -210,6 +210,33 @@ class TaskItemTest {
     }
 
     @Test
+    fun contentAndActivityHaveIndependentPagesAndScopes() = runBlocking {
+        val c = customers.create("الف")
+        val k = cases.create(c, "پرونده")
+        val root = Target(c)
+        val case = Target(null, k)
+        val note = items.add(root, ItemKind.TEXT, "یادداشت ریشه")
+        val photo = items.add(root, ItemKind.PHOTO, "عکس سنجاق‌شده")
+        items.setPinned(photo, true)
+        val caseNote = items.add(case, ItemKind.TEXT, "یادداشت پرونده")
+        repeat(25) { index ->
+            val task = tasks.create(root, "کار $index", today)
+            tasks.done(task)
+        }
+        val caseTask = tasks.create(case, "کار پرونده", today)
+        tasks.done(caseTask)
+
+        assertEquals(listOf(note), items.observeContent(c, null, true, null, 20).first().map { it.id })
+        assertEquals(listOf(photo), items.observeContentPinned(c, null, true, ItemKind.PHOTO).first().map { it.id })
+        assertTrue(items.observeContentPinned(c, null, true, ItemKind.TEXT).first().isEmpty())
+        assertEquals(20, items.observeEvents(c, null, true, 20).first().size)
+        assertEquals(25, items.observeEvents(c, null, true, 30).first().size)
+        assertEquals(listOf(caseNote), items.observeContent(null, k, false, null, 20).first().map { it.id })
+        assertEquals(1, items.observeEvents(null, k, false, 20).first().size)
+        assertTrue(items.observeContent(c, null, true, ItemKind.PHOTO, 20).first().isEmpty())
+    }
+
+    @Test
     fun itemAddedToCaseTakesTheCaseCustomer() = runBlocking {
         val c = customers.create("الف")
         val k = cases.create(c, "پرونده")
