@@ -171,14 +171,11 @@ fun CustomerScreen(
                 items(rootTasks, key = { "t${it.id}" }) { TaskRow(it, stream, onOpenTag) }
             }
             item("cases-header") {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) {
-                        CollapsibleSectionHeader("پرونده‌ها", casesOpen, { casesOpen = !casesOpen })
-                    }
+                CollapsibleSectionHeader("پرونده‌ها", casesOpen, { casesOpen = !casesOpen }, trailing = {
                     IconButton(onClick = { newCase = true }) {
                         Icon(painterResource(R.drawable.ic_plus), contentDescription = "پروندهٔ تازه", tint = MaterialTheme.colorScheme.primary)
                     }
-                }
+                })
             }
             if (casesOpen) {
                 if (open.isEmpty() && closed.isEmpty()) item("cases-empty") { app.pocketos.board.ui.common.EmptyNote("پرونده‌ای ثبت نشده است.") }

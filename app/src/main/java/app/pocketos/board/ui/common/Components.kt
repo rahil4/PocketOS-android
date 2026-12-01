@@ -79,11 +79,28 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** عنوان قابل باز و بسته شدنِ بخش، با همان رفتار سابقهٔ فعالیت‌ها. */
+/** سربرگ مجزا برای بخش‌های باز و بسته‌شونده، بدون افزودن عملیات اضافه به خود عنوان. */
 @Composable
-fun CollapsibleSectionHeader(title: String, expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
-    TextButton(onClick = onToggle, modifier = modifier) {
-        Text((if (expanded) "▾ " else "▸ ") + title)
+fun CollapsibleSectionHeader(
+    title: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.board.line, shape).padding(horizontal = 4.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f)) {
+            TextButton(onClick = onToggle) {
+                Text((if (expanded) "▾ " else "▸ ") + title, color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.titleSmall)
+            }
+        }
+        trailing?.invoke()
     }
 }
 

@@ -203,10 +203,8 @@ fun LazyListScope.historySection(
     item("activity") {
         var expanded by rememberSaveable { mutableStateOf(false) }
         Column(Modifier.fillMaxWidth()) {
-            TextButton(onClick = { expanded = !expanded }) {
-                val count = st.kinds[ItemKind.EVENT] ?: 0
-                Text((if (expanded) "▾ " else "▸ ") + Digits.fa("سابقهٔ فعالیت‌ها ($count)"))
-            }
+            val count = st.kinds[ItemKind.EVENT] ?: 0
+            CollapsibleSectionHeader(Digits.fa("سابقهٔ فعالیت‌ها ($count)"), expanded, { expanded = !expanded })
             if (expanded) {
                 if (st.events.isEmpty()) EmptyNote("هنوز فعالیتی ثبت نشده است.")
                 st.events.forEach { event ->
