@@ -57,7 +57,8 @@ import app.pocketos.board.ui.stream.StreamOverlays
 import app.pocketos.board.ui.stream.StreamScope
 import app.pocketos.board.ui.stream.StreamViewModel
 import app.pocketos.board.ui.stream.TaskRow
-import app.pocketos.board.ui.stream.historySection
+import app.pocketos.board.ui.stream.contentSection
+import app.pocketos.board.ui.stream.activitySection
 import app.pocketos.board.ui.stream.rememberOverlayState
 import app.pocketos.board.ui.theme.board
 import java.time.LocalDate
@@ -81,8 +82,8 @@ fun CustomerScreen(
     var merge by rememberSaveable { mutableStateOf(false) }
     var closedOpen by rememberSaveable { mutableStateOf(false) }
     var tasksOpen by rememberSaveable { mutableStateOf(true) }
-    var casesOpen by rememberSaveable { mutableStateOf(true) }
-    var contentOpen by rememberSaveable { mutableStateOf(true) }
+    var casesOpen by rememberSaveable { mutableStateOf(false) }
+    var contentOpen by rememberSaveable { mutableStateOf(false) }
 
     // متقاضی حذف یا ادغام شد ← برگرد
     LaunchedEffect(st.loaded, st.customer == null) { if (st.loaded && st.customer == null) onBack() }
@@ -170,6 +171,7 @@ fun CustomerScreen(
                 if (rootTasks.isEmpty() && ss.loaded) item("tasks-empty") { app.pocketos.board.ui.common.EmptyNote("کاری ثبت نشده است.") }
                 items(rootTasks, key = { "t${it.id}" }) { TaskRow(it, stream, onOpenTag) }
             }
+            contentSection(ss, stream, nowMillis, onOpenTag, contentOpen, { contentOpen = !contentOpen }) { overlays.viewer = it }
             item("cases-header") {
                 CollapsibleSectionHeader("پرونده‌ها", casesOpen, { casesOpen = !casesOpen }, trailing = {
                     IconButton(onClick = { newCase = true }) {
@@ -191,7 +193,7 @@ fun CustomerScreen(
                     if (closedOpen) items(closed, key = { "x${it.id}" }) { k -> CaseCard(k.id, k.title, k.status, k.dueDay, vm.today, { onOpenCase(k.id) }) {} }
                 }
             }
-            historySection(ss, stream, nowMillis, onOpenTag, contentOpen, { contentOpen = !contentOpen }) { overlays.viewer = it }
+            activitySection(ss, stream, nowMillis, onOpenTag) { overlays.viewer = it }
         }
         CaptureBar(stream, onPickTarget = { overlays.picker = true }, onNote = { overlays.openNote() })
     }

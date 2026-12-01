@@ -155,7 +155,7 @@ fun TaskRow(
 // ───────────────────────── سابقه ─────────────────────────
 
 /** محتوا و رویدادها جداگانه دریافت و صفحه‌بندی می‌شوند. */
-fun LazyListScope.historySection(
+fun LazyListScope.contentSection(
     st: StreamState,
     vm: StreamViewModel,
     nowMillis: Long,
@@ -200,6 +200,15 @@ fun LazyListScope.historySection(
             item("empty") { EmptyNote(if (st.kind == null) "هنوز یادداشت یا فایلی ثبت نشده." else "چیزی از این نوع نیست.") }
         }
     }
+}
+
+fun LazyListScope.activitySection(
+    st: StreamState,
+    vm: StreamViewModel,
+    nowMillis: Long,
+    onTag: (String) -> Unit,
+    onViewPhoto: (ItemEntity) -> Unit,
+) {
     item("activity") {
         var expanded by rememberSaveable { mutableStateOf(false) }
         Column(Modifier.fillMaxWidth()) {

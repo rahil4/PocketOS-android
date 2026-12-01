@@ -41,7 +41,8 @@ import app.pocketos.board.ui.stream.StreamOverlays
 import app.pocketos.board.ui.stream.StreamScope
 import app.pocketos.board.ui.stream.StreamViewModel
 import app.pocketos.board.ui.stream.TaskRow
-import app.pocketos.board.ui.stream.historySection
+import app.pocketos.board.ui.stream.contentSection
+import app.pocketos.board.ui.stream.activitySection
 import app.pocketos.board.ui.stream.rememberOverlayState
 import app.pocketos.board.ui.theme.board
 import java.time.LocalDate
@@ -62,7 +63,7 @@ fun CaseScreen(
     var edit by rememberSaveable { mutableStateOf(false) }
     var move by rememberSaveable { mutableStateOf(false) }
     var tasksOpen by rememberSaveable { mutableStateOf(true) }
-    var contentOpen by rememberSaveable { mutableStateOf(true) }
+    var contentOpen by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(st.loaded, st.case == null) { if (st.loaded && st.case == null) onBack() }
     val k = st.case ?: return
@@ -129,7 +130,8 @@ fun CaseScreen(
                 if (ss.tasks.isEmpty() && ss.loaded) item("tasks-empty") { app.pocketos.board.ui.common.EmptyNote("کاری ثبت نشده است.") }
                 items(ss.tasks, key = { "t${it.id}" }) { TaskRow(it, stream, onOpenTag) }
             }
-            historySection(ss, stream, nowMillis, onOpenTag, contentOpen, { contentOpen = !contentOpen }) { overlays.viewer = it }
+            contentSection(ss, stream, nowMillis, onOpenTag, contentOpen, { contentOpen = !contentOpen }) { overlays.viewer = it }
+            activitySection(ss, stream, nowMillis, onOpenTag) { overlays.viewer = it }
         }
         CaptureBar(stream, onPickTarget = { overlays.picker = true }, onNote = { overlays.openNote() })
     }
