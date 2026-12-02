@@ -162,8 +162,47 @@ fun LazyListScope.contentSection(
     onTag: (String) -> Unit,
     contentOpen: Boolean,
     onToggleContent: () -> Unit,
+    unified: Boolean = false,
     onViewPhoto: (ItemEntity) -> Unit,
 ) {
+    if (unified) {
+        item("content-unified") {
+            SurfaceCard {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                    TextButton(onClick = onToggleContent) {
+                        Text((if (contentOpen) "▾ " else "▸ ") + "یادداشت‌ها و فایل‌ها",
+                            color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall)
+                    }
+                    if (contentOpen) {
+                        val kinds = KIND_LABELS.filter { (kind, _) -> (st.kinds[kind] ?: 0) > 0 }
+                        if (kinds.isNotEmpty()) {
+                            androidx.compose.foundation.lazy.LazyRow(
+                                Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                item { Chip("همه", selected = st.kind == null) { vm.setKind(null) } }
+                                kinds.forEach { (kind, label) ->
+                                    item(kind) { Chip(Digits.fa("$label · ${st.kinds[kind]}"), selected = st.kind == kind) { vm.setKind(kind) } }
+                                }
+                            }
+                        }
+                        val visibleItems = st.pinned + st.items
+                        if (st.loaded && visibleItems.isEmpty()) {
+                            EmptyNote(if (st.kind == null) "هنوز یادداشت یا فایلی ثبت نشده." else "چیزی از این نوع نیست.")
+                        }
+                        visibleItems.forEachIndexed { index, entry ->
+                            androidx.compose.runtime.key(entry.id) {
+                                if (index > 0) HorizontalDivider(color = MaterialTheme.board.line, modifier = Modifier.padding(horizontal = 8.dp))
+                                ItemCard(entry, vm, nowMillis, onTag, onViewPhoto, standalone = false)
+                            }
+                        }
+                        if (st.hasMore) TextButton({ vm.showMore() }) { Text("نمایش موارد قدیمی‌تر") }
+                    }
+                }
+            }
+        }
+        return
+    }
     item("h-label") { CollapsibleSectionHeader("یادداشت‌ها و فایل‌ها", contentOpen, onToggleContent) }
     if (contentOpen) {
         val kinds = KIND_LABELS.filter { (k, _) -> (st.kinds[k] ?: 0) > 0 }
@@ -227,7 +266,7 @@ fun LazyListScope.activitySection(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ItemCard(item: ItemEntity, vm: StreamViewModel, nowMillis: Long, onTag: (String) -> Unit, onViewPhoto: (ItemEntity) -> Unit) {
+fun ItemCard(item: ItemEntity, vm: StreamViewModel, nowMillis: Long, onTag: (String) -> Unit, onViewPhoto: (ItemEntity) -> Unit, standalone: Boolean = true) {
     val ctx = LocalContext.current
     var menu by remember { mutableStateOf(false) }
     var dialog by rememberSaveable { mutableStateOf("") }
@@ -257,7 +296,7 @@ fun ItemCard(item: ItemEntity, vm: StreamViewModel, nowMillis: Long, onTag: (Str
         return
     }
 
-    SurfaceCard {
+    ItemContainer(standalone) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -322,6 +361,11 @@ fun ItemCard(item: ItemEntity, vm: StreamViewModel, nowMillis: Long, onTag: (Str
         }
     }
     }
+}
+
+@Composable
+private fun ItemContainer(standalone: Boolean, content: @Composable () -> Unit) {
+    if (standalone) SurfaceCard { content() } else content()
 }
 
 @OptIn(ExperimentalLayoutApi::class)

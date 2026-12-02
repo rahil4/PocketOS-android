@@ -52,7 +52,7 @@ fun InboxScreen(onBack: () -> Unit, onOpenTag: (String) -> Unit, vm: StreamViewM
             item { Text("هر چیزی را خام ثبت کن؛ بعداً با «⋯ ← انتقال» جایش را مشخص کن.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted) }
             if (st.loaded && st.items.isEmpty()) item { EmptyNote("صندوق ورودی خالی است.") }
             items(st.items, key = { it.id }) { item ->
-                ItemCard(item, vm, now, onOpenTag) { overlays.viewer = item }
+                ItemCard(item, vm, now, onOpenTag, onViewPhoto = { overlays.viewer = item })
                 // فقط پیشنهاد: اگر نام یک متقاضی در متن بود، با یک لمس منتقل می‌شود.
                 if (item.kind == ItemKind.TEXT) {
                     val byId = customers.associateBy { it.id }

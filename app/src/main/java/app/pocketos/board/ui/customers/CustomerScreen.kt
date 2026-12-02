@@ -171,7 +171,7 @@ fun CustomerScreen(
                 if (rootTasks.isEmpty() && ss.loaded) item("tasks-empty") { app.pocketos.board.ui.common.EmptyNote("کاری ثبت نشده است.") }
                 items(rootTasks, key = { "t${it.id}" }) { TaskRow(it, stream, onOpenTag) }
             }
-            contentSection(ss, stream, nowMillis, onOpenTag, contentOpen, { contentOpen = !contentOpen }) { overlays.viewer = it }
+            contentSection(ss, stream, nowMillis, onOpenTag, contentOpen, { contentOpen = !contentOpen }, unified = true) { overlays.viewer = it }
             item("cases-header") {
                 CollapsibleSectionHeader("پرونده‌ها", casesOpen, { casesOpen = !casesOpen }, trailing = {
                     IconButton(onClick = { newCase = true }) {
