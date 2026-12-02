@@ -64,6 +64,7 @@ import kotlinx.coroutines.launch
 private enum class Tab(val route: String, val label: Int, val icon: Int) {
     Home("home", R.string.tab_home, R.drawable.ic_tab_home),
     Calendar("calendar", R.string.tab_calendar, R.drawable.ic_cal),
+    Warehouse("warehouse", R.string.tab_warehouse, R.drawable.ic_tab_warehouse),
     Customers("customers", R.string.tab_customers, R.drawable.ic_tab_people),
 }
 
@@ -71,7 +72,6 @@ private const val CUSTOMER = "customer/{id}"
 private const val CASE = "case/{id}"
 private const val TRASH = "trash"
 private const val INBOX = "inbox"
-private const val WAREHOUSE = "warehouse"
 private const val ATTENTION = "attention"
 private const val EVENING = "evening"
 private const val SEARCH = "search?q={q}"
@@ -137,7 +137,7 @@ fun BoardRoot(root: RootViewModel = hiltViewModel()) {
                     Tab.entries.forEach { tab ->
                         val on = when (tab) {
                             Tab.Customers -> inCustomers
-                            Tab.Home -> current == Tab.Home.route || current == ATTENTION || current == EVENING || current == SEARCH || current == SETTINGS || current == CHAT || current == WAREHOUSE
+                            Tab.Home -> current == Tab.Home.route || current == ATTENTION || current == EVENING || current == SEARCH || current == SETTINGS || current == CHAT
                             else -> current == tab.route
                         }
                         val color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.board.muted
@@ -177,7 +177,6 @@ fun BoardRoot(root: RootViewModel = hiltViewModel()) {
                         nav.navigate(Tab.Calendar.route) { launchSingleTop = true }
                     },
                     onOpenInbox = { nav.navigate(INBOX) },
-                    onOpenWarehouse = { nav.navigate(WAREHOUSE) },
                     onOpenEvening = { nav.navigate(EVENING) },
                     onOpenSearch = { nav.navigate("search?q=") },
                     onOpenChat = { nav.navigate(CHAT) },
@@ -237,8 +236,8 @@ fun BoardRoot(root: RootViewModel = hiltViewModel()) {
                 )
             }
             composable(TRASH) { TrashScreen(onBack = { nav.popBackStack() }) }
-            composable(WAREHOUSE) {
-                WarehouseScreen(onBack = { nav.popBackStack() }, onOpenTag = { nav.navigate("tag/" + Uri.encode(it)) })
+            composable(Tab.Warehouse.route) {
+                WarehouseScreen(onOpenCustomer = { nav.navigate("customer/$it") }, onOpenTag = { nav.navigate("tag/" + Uri.encode(it)) })
             }
             composable(INBOX) { InboxScreen(onBack = { nav.popBackStack() }, onOpenTag = { nav.navigate("tag/" + Uri.encode(it)) }) }
             composable(TAG, arguments = listOf(navArgument("name") { type = NavType.StringType })) {
