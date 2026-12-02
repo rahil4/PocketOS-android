@@ -6,6 +6,8 @@ import java.time.LocalDate
 data class AppSettings(
     /** auto | dark | light */
     val theme: String = "auto",
+    /** green | blue */
+    val colorTheme: String = "green",
     /** sm | md | lg | xl */
     val fsize: String = "md",
     /** ساعت «بستن روز»؛ ۰ = خاموش. */
@@ -28,6 +30,7 @@ data class AppSettings(
 
     companion object {
         val THEMES = listOf("auto" to "خودکار (مثل گوشی)", "dark" to "تیره", "light" to "روشن")
+        val COLOR_THEMES = listOf("green" to "سبز", "blue" to "آبی")
         val SIZES = listOf("sm" to "کوچک", "md" to "متوسط", "lg" to "بزرگ", "xl" to "خیلی بزرگ")
         val EVENING_HOURS = listOf(0, 17, 18, 19, 20, 21, 22, 23)
         val MORNING_HOURS = (5..12).toList()

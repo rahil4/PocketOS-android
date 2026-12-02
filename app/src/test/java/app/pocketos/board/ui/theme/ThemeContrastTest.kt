@@ -23,6 +23,16 @@ class ThemeContrastTest {
             DarkBoardColors.muted to DarkScheme.surface,
             DarkBoardColors.amber to DarkScheme.surface,
             DarkScheme.primary to DarkScheme.surface,
+            LightBlueBoardColors.muted to LightBlueScheme.background,
+            LightBlueBoardColors.muted to LightBlueScheme.surface,
+            LightBlueBoardColors.amber to LightBlueScheme.surface,
+            LightBlueScheme.primary to LightBlueScheme.surface,
+            LightBlueScheme.onPrimary to LightBlueScheme.primary,
+            DarkBlueBoardColors.muted to DarkBlueScheme.background,
+            DarkBlueBoardColors.muted to DarkBlueScheme.surface,
+            DarkBlueBoardColors.amber to DarkBlueScheme.surface,
+            DarkBlueScheme.primary to DarkBlueScheme.surface,
+            DarkBlueScheme.onPrimary to DarkBlueScheme.primary,
         ).forEach { (text, background) ->
             val ratio = contrast(text, background)
             assertTrue("Contrast $ratio is below 4.5:1 for $text on $background", ratio >= 4.5f)

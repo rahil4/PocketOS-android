@@ -108,6 +108,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenTrash: () -> Unit, vm: SettingsView
             SurfaceCard {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SelectField("ظاهر", AppSettings.THEMES, s.theme) { c -> vm.update { it.copy(theme = c) } }
+                    SelectField("رنگ برنامه", AppSettings.COLOR_THEMES, s.colorTheme) { c -> vm.update { it.copy(colorTheme = c) } }
                     SelectField("اندازهٔ نوشته", AppSettings.SIZES, s.fsize) { c -> vm.update { it.copy(fsize = c) } }
                     SelectField(
                         "یادآوری «بستن روز» از ساعت",

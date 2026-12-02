@@ -90,3 +90,41 @@ internal val DarkScheme: ColorScheme = darkColorScheme(
     error = Color(0xFFE2B872), onError = Color(0xFF111613),
     errorContainer = Color(0xFF2B2418), onErrorContainer = Color(0xFFF3DDA8),
 )
+
+// پالت آبی در دو حالت روشن و تیره؛ رنگ هشدار و نوار پرونده‌ها مستقل می‌مانند.
+internal val LightBlueBoardColors = LightBoardColors.copy(
+    ok = Color(0xFF306CA0), okSoft = Color(0xFFE2EEF8),
+    slate = Color(0xFFEDF2F6), muted = Color(0xFF556773),
+    accentSoft = Color(0xFFE2EEF8), accentInk = Color.White,
+    line = Color(0xFFDAE3EB), info = Color(0xFF7555A0),
+)
+internal val DarkBlueBoardColors = DarkBoardColors.copy(
+    ok = Color(0xFF91BEDF), okSoft = Color(0xFF263847),
+    slate = Color(0xFF1D2832), muted = Color(0xFFACBBC6),
+    accentSoft = Color(0xFF263847), accentInk = Color(0xFF0B1720),
+    line = Color(0xFF26343E), info = Color(0xFFB9A5DD),
+)
+internal val LightBlueScheme = LightScheme.copy(
+    primary = Color(0xFF306CA0), onPrimary = Color.White,
+    primaryContainer = Color(0xFFE2EEF8), onPrimaryContainer = Color(0xFF192630),
+    secondary = Color(0xFF556773),
+    background = Color(0xFFF5F8FA), onBackground = Color(0xFF192630),
+    surface = Color(0xFFFCFEFF), onSurface = Color(0xFF192630),
+    surfaceVariant = Color(0xFFEDF2F6), onSurfaceVariant = Color(0xFF556773),
+    surfaceTint = Color(0xFF306CA0),
+    surfaceContainerLowest = Color(0xFFFCFEFF), surfaceContainerLow = Color(0xFFFCFEFF), surfaceContainer = Color(0xFFFCFEFF),
+    surfaceContainerHigh = Color(0xFFFCFEFF), surfaceContainerHighest = Color(0xFFEDF2F6),
+    outline = Color(0xFFDAE3EB), outlineVariant = Color(0xFFDAE3EB),
+)
+internal val DarkBlueScheme = DarkScheme.copy(
+    primary = Color(0xFF91BEDF), onPrimary = Color(0xFF0B1720),
+    primaryContainer = Color(0xFF263847), onPrimaryContainer = Color(0xFFE6EDF2),
+    secondary = Color(0xFFACBBC6), onSecondary = Color(0xFF10171C),
+    background = Color(0xFF10171C), onBackground = Color(0xFFE6EDF2),
+    surface = Color(0xFF182129), onSurface = Color(0xFFE6EDF2),
+    surfaceVariant = Color(0xFF1D2832), onSurfaceVariant = Color(0xFFACBBC6),
+    surfaceTint = Color(0xFF91BEDF),
+    surfaceContainerLowest = Color(0xFF10171C), surfaceContainerLow = Color(0xFF182129), surfaceContainer = Color(0xFF182129),
+    surfaceContainerHigh = Color(0xFF1D2832), surfaceContainerHighest = Color(0xFF26343E),
+    outline = Color(0xFF26343E), outlineVariant = Color(0xFF26343E),
+)
