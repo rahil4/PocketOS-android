@@ -62,10 +62,11 @@ import javax.inject.Inject
 import kotlinx.coroutines.launch
 
 private enum class Tab(val route: String, val label: Int, val icon: Int) {
-    Home("home", R.string.tab_home, R.drawable.ic_tab_home),
-    Calendar("calendar", R.string.tab_calendar, R.drawable.ic_cal),
-    Warehouse("warehouse", R.string.tab_warehouse, R.drawable.ic_tab_warehouse),
     Customers("customers", R.string.tab_customers, R.drawable.ic_tab_people),
+    Calendar("calendar", R.string.tab_calendar, R.drawable.ic_cal),
+    Home("home", R.string.tab_home, R.drawable.ic_tab_home),
+    Warehouse("warehouse", R.string.tab_warehouse, R.drawable.ic_tab_warehouse),
+    Inbox("inbox", R.string.tab_inbox, R.drawable.ic_tab_inbox),
 }
 
 private const val CUSTOMER = "customer/{id}"
@@ -125,7 +126,7 @@ fun BoardRoot(root: RootViewModel = hiltViewModel()) {
     }
 
     // صفحه‌های زیرمجموعهٔ «متقاضی‌ها» تب متقاضی‌ها را روشن نگه می‌دارند.
-    val inCustomers = current == Tab.Customers.route || current == CUSTOMER || current == CASE || current == TRASH || current == INBOX || current == TAG
+    val inCustomers = current == Tab.Customers.route || current == CUSTOMER || current == CASE || current == TRASH || current == TAG
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -137,26 +138,33 @@ fun BoardRoot(root: RootViewModel = hiltViewModel()) {
                     Tab.entries.forEach { tab ->
                         val on = when (tab) {
                             Tab.Customers -> inCustomers
-                            Tab.Home -> current == Tab.Home.route || current == ATTENTION || current == EVENING || current == SEARCH || current == SETTINGS || current == CHAT
+                            Tab.Home -> current == Tab.Home.route
                             else -> current == tab.route
                         }
                         val color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.board.muted
                         Column(
                             Modifier.weight(1f).clickable {
-                                nav.navigate(tab.route) {
-                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = tab != Tab.Customers
+                                if (tab == Tab.Home) {
+                                    // همیشه خود صفحهٔ خانه را باز کن، نه وضعیت ذخیره‌شدهٔ یک زیرصفحه.
+                                    if (!nav.popBackStack(Tab.Home.route, inclusive = false)) {
+                                        nav.navigate(Tab.Home.route) { launchSingleTop = true }
+                                    }
+                                } else {
+                                    nav.navigate(tab.route) {
+                                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = tab != Tab.Customers && tab != Tab.Inbox
+                                    }
                                 }
                             }.padding(top = 7.dp, bottom = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Box(
                                 Modifier.clip(RoundedCornerShape(50)).background(if (on) MaterialTheme.board.accentSoft else MaterialTheme.colorScheme.surface)
-                                    .padding(horizontal = 18.dp, vertical = 3.dp),
+                                    .padding(horizontal = if (tab == Tab.Home) 15.dp else 10.dp, vertical = 3.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Icon(painterResource(tab.icon), contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
+                                Icon(painterResource(tab.icon), contentDescription = null, tint = color, modifier = Modifier.size(if (tab == Tab.Home) 30.dp else 24.dp))
                             }
                             Text(stringResource(tab.label), color = color, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Normal)
                         }
