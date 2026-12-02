@@ -184,7 +184,6 @@ fun BoardRoot(root: RootViewModel = hiltViewModel()) {
                         root.calendarTarget.request.value = day
                         nav.navigate(Tab.Calendar.route) { launchSingleTop = true }
                     },
-                    onOpenInbox = { nav.navigate(INBOX) },
                     onOpenEvening = { nav.navigate(EVENING) },
                     onOpenSearch = { nav.navigate("search?q=") },
                     onOpenChat = { nav.navigate(CHAT) },

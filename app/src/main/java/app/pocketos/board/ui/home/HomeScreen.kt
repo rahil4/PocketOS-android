@@ -28,7 +28,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,8 +35,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.pocketos.board.R
-import app.pocketos.board.domain.Digits
 import app.pocketos.board.ui.stream.CaptureBar
 import app.pocketos.board.ui.stream.StreamOverlays
 import app.pocketos.board.ui.stream.StreamScope
@@ -53,7 +50,6 @@ fun HomeScreen(
     onOpenTag: (String) -> Unit,
     onOpenAttention: () -> Unit,
     onOpenTomorrow: (java.time.LocalDate) -> Unit,
-    onOpenInbox: () -> Unit,
     onOpenEvening: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenChat: () -> Unit,
@@ -127,13 +123,6 @@ fun HomeScreen(
                     }
                 }
             }
-            item("inbox") {
-                HomeLinkCard(
-                    "صندوق ورودی",
-                    if (st.inboxN > 0) Digits.fa("${st.inboxN} مورد برای بررسی") else "صندوق ورودی خالی است",
-                    R.drawable.ic_note, onOpenInbox,
-                )
-            }
             if (st.evening) {
                 item("evening") {
                     LinkCard(null, surface = false, onClick = onOpenEvening) {
@@ -147,7 +136,7 @@ fun HomeScreen(
             }
         }
         CaptureBar(
-            stream, onPickTarget = { overlays.picker = true }, homeStyle = true,
+            stream, onPickTarget = { overlays.picker = true },
             onNote = { overlays.openNote() },
         )
     }
@@ -169,26 +158,5 @@ private fun LinkCard(text: String?, surface: Boolean, onClick: () -> Unit, conte
     ) {
         Box(Modifier.weight(1f)) { if (content != null) content() else Text(text.orEmpty(), style = MaterialTheme.typography.bodyMedium) }
         Text("←", color = MaterialTheme.board.muted)
-    }
-}
-
-@Composable
-private fun HomeLinkCard(title: String, subtitle: String, icon: Int, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
-    Row(
-        Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.board.line, shape).clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.board.accentSoft), contentAlignment = Alignment.Center) {
-            Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted)
-        }
-        Text("←", color = MaterialTheme.board.muted, style = MaterialTheme.typography.titleMedium)
     }
 }

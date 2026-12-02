@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -52,16 +50,14 @@ import app.pocketos.board.ui.theme.board
 import kotlinx.coroutines.delay
 
 /**
- * دک ثبت: «ثبت در: …» و چهار دکمهٔ آیکونی (یادداشت، صدا، عکس، بیشتر). کار زمان‌دار هم از «یادداشت» ثبت می‌شود
- * (روز و تکرار از متن تشخیص داده می‌شود).
- * «بیشتر»: فایل، عکس از گالری، موقعیت من.
+ * دک ثبت: انتخاب مقصد و دکمه‌های آیکونی برای یادداشت، صدا، عکس، فایل، گالری و موقعیت.
+ * کار زمان‌دار هم از «یادداشت» ثبت می‌شود (روز و تکرار از متن تشخیص داده می‌شود).
  */
 @Composable
-fun CaptureBar(vm: StreamViewModel, onPickTarget: () -> Unit, onNote: () -> Unit, homeStyle: Boolean = false) {
+fun CaptureBar(vm: StreamViewModel, onPickTarget: () -> Unit, onNote: () -> Unit) {
     val ctx = LocalContext.current
     val label by vm.targetLabel.collectAsStateWithLifecycle()
     var recording by remember { mutableStateOf(false) }
-    var more by remember { mutableStateOf(false) }
     var camFile by remember { mutableStateOf<StoredFile?>(null) }
 
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
@@ -84,60 +80,49 @@ fun CaptureBar(vm: StreamViewModel, onPickTarget: () -> Unit, onNote: () -> Unit
 
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).navigationBarsPadding()) {
         HorizontalDivider(color = MaterialTheme.board.line)
-        if (homeStyle) {
-            Text("ثبت سریع", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp))
-        }
         Row(
-            Modifier.fillMaxWidth().clickable(onClick = onPickTarget).padding(horizontal = 20.dp, vertical = if (homeStyle) 4.dp else 6.dp),
+            Modifier.fillMaxWidth().clickable(onClick = onPickTarget).padding(horizontal = 20.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("ثبت در", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.board.muted)
             Text("  $label ▾", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            IconBtn(R.drawable.ic_note, "یادداشت", main = true, modifier = Modifier.weight(1f), showLabel = homeStyle, onClick = onNote)
-            IconBtn(R.drawable.ic_mic, "صدا", modifier = Modifier.weight(1f), showLabel = homeStyle) {
+        Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            IconBtn(R.drawable.ic_note, "یادداشت", main = true, modifier = Modifier.weight(1f), onClick = onNote)
+            IconBtn(R.drawable.ic_mic, "صدا", modifier = Modifier.weight(1f)) {
                 if (has(Manifest.permission.RECORD_AUDIO)) recording = true else micPermission.launch(Manifest.permission.RECORD_AUDIO)
             }
-            IconBtn(R.drawable.ic_cam, "عکس", modifier = Modifier.weight(1f), showLabel = homeStyle) {
+            IconBtn(R.drawable.ic_cam, "عکس", modifier = Modifier.weight(1f)) {
                 val f = vm.files.create("photo.jpg", "image/jpeg")
                 camFile = f
                 camera.launch(vm.files.uriFor(f.path))
             }
-            Box(Modifier.weight(1f)) {
-                IconBtn(R.drawable.ic_plus, "بیشتر", modifier = Modifier.fillMaxWidth(), showLabel = homeStyle) { more = true }
-                DropdownMenu(more, { more = false }) {
-                    DropdownMenuItem({ Text("فایل") }, { more = false; docs.launch(arrayOf("*/*")) })
-                    DropdownMenuItem({ Text("عکس از گالری") }, {
-                        more = false
-                        gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    })
-                    DropdownMenuItem({ Text("موقعیت من") }, {
-                        more = false
-                        if (has(Manifest.permission.ACCESS_FINE_LOCATION) || has(Manifest.permission.ACCESS_COARSE_LOCATION)) vm.addLocation()
-                        else locPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-                    })
-                }
+            IconBtn(R.drawable.ic_capture_file, "فایل", modifier = Modifier.weight(1f)) {
+                docs.launch(arrayOf("*/*"))
+            }
+            IconBtn(R.drawable.ic_capture_gallery, "عکس از گالری", modifier = Modifier.weight(1f)) {
+                gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }
+            IconBtn(R.drawable.ic_capture_location, "موقعیت من", modifier = Modifier.weight(1f)) {
+                if (has(Manifest.permission.ACCESS_FINE_LOCATION) || has(Manifest.permission.ACCESS_COARSE_LOCATION)) vm.addLocation()
+                else locPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
             }
         }
     }
 }
 
 @Composable
-private fun IconBtn(icon: Int, desc: String, modifier: Modifier, main: Boolean = false, showLabel: Boolean = false, onClick: () -> Unit) {
+private fun IconBtn(icon: Int, desc: String, modifier: Modifier, main: Boolean = false, onClick: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Box(
-        modifier.height(if (showLabel) 58.dp else 48.dp).clip(shape)
+        modifier.height(48.dp).clip(shape)
             .background(if (main) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
             .then(if (main) Modifier else Modifier.border(1.dp, MaterialTheme.board.line, shape))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            val tint = if (main) MaterialTheme.board.accentInk else MaterialTheme.colorScheme.onSurface
-            Icon(painterResource(icon), contentDescription = desc, tint = tint, modifier = Modifier.size(22.dp))
-            if (showLabel) Text(desc, color = tint, style = MaterialTheme.typography.labelSmall, maxLines = 1)
-        }
+        val tint = if (main) MaterialTheme.board.accentInk else MaterialTheme.colorScheme.onSurface
+        Icon(painterResource(icon), contentDescription = desc, tint = tint, modifier = Modifier.size(22.dp))
     }
 }
 
