@@ -18,6 +18,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.pocketos.board.R
+import app.pocketos.board.MainActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -80,7 +81,9 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             (Build.VERSION.SDK_INT < 33 || applicationContext.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)) {
             val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.createNotificationChannel(NotificationChannel("updates", "به‌روزرسانی برنامه", NotificationManager.IMPORTANCE_DEFAULT))
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(AppUpdates.RELEASES_URL))
+            val intent = Intent(applicationContext, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_ROUTE, "settings")
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             val pending = PendingIntent.getActivity(applicationContext, 42, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val notification = NotificationCompat.Builder(applicationContext, "updates")
                 .setSmallIcon(R.drawable.ic_note).setContentTitle("نسخهٔ جدید دفتر آماده است")

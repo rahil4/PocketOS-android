@@ -18,6 +18,7 @@ import app.pocketos.board.domain.BackupStatus
 import app.pocketos.board.domain.Digits
 import app.pocketos.board.system.AppRestarter
 import app.pocketos.board.system.AppUpdates
+import app.pocketos.board.system.UpdateInstaller
 import app.pocketos.board.ui.UiMessenger
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -67,16 +68,22 @@ class SettingsViewModel @Inject constructor(
     private val _updateAvailable = MutableStateFlow(false)
     val updateAvailable: StateFlow<Boolean> = _updateAvailable
 
+    private var availableUpdate: String? = null
+    private var downloadedUpdate: File? = null
+
     fun checkUpdates() {
         if (_updateStatus.value == "در حال بررسی…") return
         _updateAvailable.value = false
+        availableUpdate = null
+        downloadedUpdate = null
         _updateStatus.value = "در حال بررسی…"
         viewModelScope.launch {
             try {
                 val latest = AppUpdates.latest()
                 val available = AppUpdates.newer(latest, AppUpdates.installedVersion(context))
                 _updateAvailable.value = available
-                _updateStatus.value = if (available) "نسخهٔ $latest آماده است. صفحهٔ انتشار را برای دانلود و نصب باز کنید." else "برنامه به‌روز است (آخرین نسخه: $latest)."
+                availableUpdate = if (available) latest else null
+                _updateStatus.value = if (available) "نسخهٔ $latest آماده است. فایل داخل برنامه دانلود و پس از تأیید شما نصب می‌شود." else "برنامه به‌روز است (آخرین نسخه: $latest)."
             } catch (_: Exception) {
                 _updateStatus.value = "بررسی انجام نشد؛ اتصال اینترنت را بررسی کنید و دوباره تلاش کنید."
             }
@@ -85,9 +92,35 @@ class SettingsViewModel @Inject constructor(
 
     fun dismissUpdate() { _updateStatus.value = null }
     fun openUpdate() {
-        runCatching { AppUpdates.openReleases(context) }.onFailure { ui.show("صفحهٔ دانلود باز نشد") }
-        dismissUpdate()
+        val downloaded = downloadedUpdate
+        if (downloaded != null && downloaded.exists()) {
+            try {
+                if (!UpdateInstaller.canInstall(context)) {
+                    _updateStatus.value = "برای نصب، اجازهٔ نصب برنامه از این منبع را در تنظیمات اندروید فعال کنید؛ سپس روی نصب بزنید."
+                    UpdateInstaller.requestInstallPermission(context)
+                } else {
+                    UpdateInstaller.install(context, downloaded)
+                    dismissUpdate()
+                }
+            } catch (_: Exception) { _updateStatus.value = "باز کردن نصب‌کننده ممکن نشد؛ دوباره تلاش کنید." }
+            return
+        }
+        val version = availableUpdate ?: return
+        _updateAvailable.value = false
+        _updateStatus.value = "در حال دانلود…"
+        viewModelScope.launch {
+            try {
+                downloadedUpdate = UpdateInstaller.download(context, version)
+                _updateAvailable.value = true
+                _updateStatus.value = "دانلود و بررسی امضای نسخهٔ $version انجام شد. برای نصب تأیید کنید."
+            } catch (_: Exception) {
+                _updateAvailable.value = true
+                _updateStatus.value = "دانلود یا اعتبارسنجی فایل انجام نشد؛ اینترنت و نسخهٔ برنامه را بررسی و دوباره تلاش کنید."
+            }
+        }
     }
+
+    val updateButtonLabel: String get() = if (downloadedUpdate?.exists() == true) "نصب نسخهٔ جدید" else "دانلود نسخهٔ جدید"
 
     private var restoreUri: Uri? = null
     private var webFilesUri: Uri? = null
