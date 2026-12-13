@@ -159,8 +159,8 @@ fun CalendarScreen(
                     IconButton({ vm.go(1) }) { Icon(Icons.Filled.KeyboardArrowLeft, contentDescription = "بعدی", modifier = Modifier.size(30.dp), tint = MaterialTheme.board.muted) }
                 }
             }
-            if (ui.view != CalView.MONTH && today !in ui.from..ui.to) {
-                item("today") { Row(Modifier.fillMaxWidth()) { Chip("امروز") { vm.goToday() } } }
+            if (ui.anchor != today && (ui.view == CalView.MONTH || today !in ui.from..ui.to)) {
+                item("today") { Row(Modifier.fillMaxWidth()) { Chip("بازگشت به امروز") { vm.goToday() } } }
             }
 
             if (ui.truncated) {
@@ -394,7 +394,7 @@ private fun MonthGrid(anchor: LocalDate, today: LocalDate, marks: Map<LocalDate,
                     Column(
                         Modifier.weight(1f).height(52.dp).alpha(if (inMonth) 1f else 0.4f).clip(shape)
                             .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
-                            .border(1.dp, if (d == today && !selected) MaterialTheme.colorScheme.primary else if (selected) Color.Transparent else MaterialTheme.board.line, shape)
+                            .border(1.dp, if (inMonth && d == today && !selected) MaterialTheme.colorScheme.primary else if (selected) Color.Transparent else MaterialTheme.board.line, shape)
                             .clickable { onSelect(d) },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
