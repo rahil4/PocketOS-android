@@ -17,6 +17,7 @@ import app.pocketos.board.domain.BackupFormat
 import app.pocketos.board.domain.BackupStatus
 import app.pocketos.board.domain.Digits
 import app.pocketos.board.system.AppRestarter
+import app.pocketos.board.system.AppUpdates
 import app.pocketos.board.ui.UiMessenger
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -60,6 +61,33 @@ class SettingsViewModel @Inject constructor(
 
     private val _backup = MutableStateFlow(BackupUi())
     val backupState: StateFlow<BackupUi> = _backup
+
+    private val _updateStatus = MutableStateFlow<String?>(null)
+    val updateStatus: StateFlow<String?> = _updateStatus
+    private val _updateAvailable = MutableStateFlow(false)
+    val updateAvailable: StateFlow<Boolean> = _updateAvailable
+
+    fun checkUpdates() {
+        if (_updateStatus.value == "در حال بررسی…") return
+        _updateAvailable.value = false
+        _updateStatus.value = "در حال بررسی…"
+        viewModelScope.launch {
+            try {
+                val latest = AppUpdates.latest()
+                val available = AppUpdates.newer(latest, AppUpdates.installedVersion(context))
+                _updateAvailable.value = available
+                _updateStatus.value = if (available) "نسخهٔ $latest آماده است. صفحهٔ انتشار را برای دانلود و نصب باز کنید." else "برنامه به‌روز است (آخرین نسخه: $latest)."
+            } catch (_: Exception) {
+                _updateStatus.value = "بررسی انجام نشد؛ اتصال اینترنت را بررسی کنید و دوباره تلاش کنید."
+            }
+        }
+    }
+
+    fun dismissUpdate() { _updateStatus.value = null }
+    fun openUpdate() {
+        runCatching { AppUpdates.openReleases(context) }.onFailure { ui.show("صفحهٔ دانلود باز نشد") }
+        dismissUpdate()
+    }
 
     private var restoreUri: Uri? = null
     private var webFilesUri: Uri? = null

@@ -4,6 +4,7 @@ import android.app.Application
 import app.pocketos.board.data.db.BoardDatabase
 import app.pocketos.board.data.repo.TrashRepository
 import app.pocketos.board.system.ReminderWorker
+import app.pocketos.board.system.UpdateWorker
 import app.pocketos.board.widget.TodayWidget
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -27,6 +28,7 @@ class BoardApp : Application() {
         scope.launch { runCatching { trash.purge() } }
         // اعلان‌های صبحگاهی/عصرانه (هر ~۱۵ دقیقه) و تازه‌سازی ویجت.
         ReminderWorker.schedule(this)
+        UpdateWorker.schedule(this)
         // با هر تغییر در کارها، ویجت (تا وقتی برنامه زنده است) تازه می‌شود.
         scope.launch {
             db.taskDao().observeVersion().debounce(2_000).collect { runCatching { TodayWidget().updateAllWidgets(applicationContext) } }

@@ -1,6 +1,11 @@
 package app.pocketos.board.ui
 
 import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -22,7 +27,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
@@ -31,6 +37,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -60,6 +75,7 @@ import app.pocketos.board.ui.trash.TrashScreen
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 
 private enum class Tab(val route: String, val label: Int, val icon: Int) {
     Customers("customers", R.string.tab_customers, R.drawable.ic_tab_people),
@@ -128,9 +144,17 @@ fun BoardRoot(root: RootViewModel = hiltViewModel()) {
     // صفحه‌های زیرمجموعهٔ «متقاضی‌ها» تب متقاضی‌ها را روشن نگه می‌دارند.
     val inCustomers = current == Tab.Customers.route || current == CUSTOMER || current == CASE || current == TRASH || current == TAG
 
+    var snackbarBounds by remember { mutableStateOf<Rect?>(null) }
+    Box(Modifier.fillMaxSize().pointerInput(snackbar) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            if (snackbar.currentSnackbarData != null && snackbarBounds?.contains(down.position) == false) {
+                snackbar.currentSnackbarData?.dismiss()
+            }
+        }
+    }) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
                 HorizontalDivider(color = MaterialTheme.board.line)
@@ -251,5 +275,21 @@ fun BoardRoot(root: RootViewModel = hiltViewModel()) {
                 TagScreen(onBack = { nav.popBackStack() })
             }
         }
+    }
+    val currentSnackbar = snackbar.currentSnackbarData
+    var lastSnackbar by remember { mutableStateOf<SnackbarData?>(null) }
+    if (currentSnackbar != null) lastSnackbar = currentSnackbar
+    LaunchedEffect(currentSnackbar) {
+        if (currentSnackbar != null) {
+            delay(if (currentSnackbar.visuals.actionLabel != null) 10_000L else 4_000L)
+            currentSnackbar.dismiss()
+        }
+    }
+    AnimatedVisibility(
+        visible = currentSnackbar != null,
+        modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)
+            .onGloballyPositioned { snackbarBounds = it.boundsInRoot() },
+        enter = slideInHorizontally { it }, exit = slideOutHorizontally { it },
+    ) { lastSnackbar?.let { Snackbar(snackbarData = it) } }
     }
 }

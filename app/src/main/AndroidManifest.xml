@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- عمداً بدون INTERNET: اپ کاملاً محلی است. فقط هنگام استفاده پرسیده می‌شوند: -->
+    <!-- اینترنت فقط برای بررسی نسخهٔ جدید GitHub استفاده می‌شود. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- فقط برای ذخیرهٔ انتخابی عکس در گالری اندروید ۸ و ۹ -->

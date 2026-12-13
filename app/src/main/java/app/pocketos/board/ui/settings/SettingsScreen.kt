@@ -55,12 +55,27 @@ import app.pocketos.board.ui.theme.board
 fun SettingsScreen(onBack: () -> Unit, onOpenTrash: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     val b by vm.backupState.collectAsStateWithLifecycle()
+    val updateStatus by vm.updateStatus.collectAsStateWithLifecycle()
+    val updateAvailable by vm.updateAvailable.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     val createData = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { vm.createData(it) }
     val createFiles = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { vm.createFiles(it) }
     val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { vm.inspect(it) }
     val pickWebFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { vm.pickWebFiles(it) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshBackup() }
+
+    updateStatus?.let { status ->
+        AlertDialog(
+            onDismissRequest = { if (status != "در حال بررسی…") vm.dismissUpdate() },
+            title = { Text("به‌روزرسانی برنامه") },
+            text = { Text(status) },
+            confirmButton = {
+                if (updateAvailable) TextButton(onClick = vm::openUpdate) { Text("دانلود نسخهٔ جدید") }
+                else if (status != "در حال بررسی…") TextButton(onClick = vm::dismissUpdate) { Text("باشه") }
+            },
+            dismissButton = { if (updateAvailable) TextButton(onClick = vm::dismissUpdate) { Text("بعداً") } },
+        )
+    }
 
     b.busy?.let { msg ->
         AlertDialog(
@@ -95,6 +110,16 @@ fun SettingsScreen(onBack: () -> Unit, onOpenTrash: () -> Unit, vm: SettingsView
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("تنظیمات", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 Pill("←", onClick = onBack)
+            }
+        }
+        item("updates") {
+            SurfaceCard {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    Text("به‌روزرسانی برنامه", style = MaterialTheme.typography.titleSmall)
+                    Text("بررسی نسخهٔ جدید در GitHub؛ دانلود و نصب با تأیید شما انجام می‌شود.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted)
+                    TextButton(onClick = vm::checkUpdates) { Text("بررسی به‌روزرسانی") }
+                }
             }
         }
         item("trash") {
