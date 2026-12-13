@@ -54,6 +54,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -382,30 +383,39 @@ private fun MonthGrid(anchor: LocalDate, today: LocalDate, marks: Map<LocalDate,
     val weeks = remember(anchor) { CalRange.monthWeeks(anchor) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth()) {
-            WEEKDAY_LETTERS.forEach { Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted) }
+            WEEKDAY_LETTERS.forEachIndexed { index, letter ->
+                Text(letter, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall,
+                    color = if (index == 6) calendarFridayColor(false) else MaterialTheme.board.muted)
+            }
         }
         weeks.forEach { week ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 week.forEach { d ->
                     val inMonth = CalRange.sameJalaliMonth(d, anchor)
                     val selected = d == anchor
+                    val isToday = inMonth && d == today
+                    val friday = Jalali.weekColumn(d) == 6
+                    val selectedColor = calendarSelectionColor()
                     val shape = RoundedCornerShape(12.dp)
                     val m = marks[d]
                     Column(
                         Modifier.weight(1f).height(52.dp).alpha(if (inMonth) 1f else 0.4f).clip(shape)
-                            .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
-                            .border(1.dp, if (inMonth && d == today && !selected) MaterialTheme.colorScheme.primary else if (selected) Color.Transparent else MaterialTheme.board.line, shape)
+                            .background(if (isToday) MaterialTheme.colorScheme.primary else if (selected) selectedColor else Color.Transparent)
                             .clickable { onSelect(d) },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Text(
                             Digits.fa(Jalali.toJalali(d).day), fontSize = 16.sp, fontWeight = FontWeight.Medium,
-                            color = if (selected) MaterialTheme.board.accentInk else MaterialTheme.colorScheme.onSurface,
+                            color = when {
+                                friday -> calendarFridayColor(isToday)
+                                isToday -> MaterialTheme.board.accentInk
+                                else -> MaterialTheme.colorScheme.onSurface
+                            },
                         )
                         Row(Modifier.height(7.dp).padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                             if (m != null) {
-                                val on = selected
+                                val on = isToday
                                 if (m.task) Dot5(if (on) MaterialTheme.board.accentInk else MaterialTheme.colorScheme.primary)
                                 if (m.deadline) Dot5(if (on) MaterialTheme.board.accentInk else MaterialTheme.board.info)
                                 if (m.late) Dot5(if (on) MaterialTheme.board.accentInk else MaterialTheme.board.amber)
@@ -420,6 +430,20 @@ private fun MonthGrid(anchor: LocalDate, today: LocalDate, marks: Map<LocalDate,
 }
 
 @Composable
+private fun calendarSelectionColor(): Color =
+    if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color(0xFF493A5E) else Color(0xFFEADDF8)
+
+@Composable
+private fun calendarFridayColor(onToday: Boolean): Color {
+    val darkSurface = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    return if (onToday) {
+        if (darkSurface) Color(0xFF801B28) else Color(0xFFFFE7E8)
+    } else {
+        if (darkSurface) Color(0xFFFFA4AA) else Color(0xFFAA2031)
+    }
+}
+
+@Composable
 private fun Dot5(color: Color) = Box(Modifier.size(5.dp).clip(CircleShape).background(color))
 
 /** نوار هفتهٔ نمای «روز». */
@@ -429,25 +453,27 @@ private fun WeekStrip(anchor: LocalDate, today: LocalDate, dots: Map<LocalDate, 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         CalRange.days(from, to).forEach { d ->
             val selected = d == anchor
+            val isToday = d == today
+            val friday = Jalali.weekColumn(d) == 6
+            val selectedColor = calendarSelectionColor()
             val shape = RoundedCornerShape(14.dp)
             Column(
                 Modifier.weight(1f).clip(shape)
-                    .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
-                    .border(1.dp, if (selected) Color.Transparent else MaterialTheme.board.line, shape)
+                    .background(if (isToday) MaterialTheme.colorScheme.primary else if (selected) selectedColor else Color.Transparent)
                     .clickable { onSelect(d) }.padding(top = 8.dp, bottom = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                val letter = if (selected) MaterialTheme.board.accentInk else MaterialTheme.board.muted
                 val num = when {
-                    selected -> MaterialTheme.board.accentInk
-                    d == today -> MaterialTheme.colorScheme.primary
+                    friday -> calendarFridayColor(isToday)
+                    isToday -> MaterialTheme.board.accentInk
                     else -> MaterialTheme.colorScheme.onSurface
                 }
+                val letter = if (friday) calendarFridayColor(isToday) else if (isToday) MaterialTheme.board.accentInk else MaterialTheme.board.muted
                 Text(WEEKDAY_LETTERS[Jalali.weekColumn(d)], fontSize = 14.sp, color = letter)
                 Text(Digits.fa(Jalali.toJalali(d).day), fontSize = 19.sp, fontWeight = FontWeight.Bold, color = num)
                 Box(
                     Modifier.padding(top = 2.dp).size(5.dp).clip(CircleShape)
-                        .background(if (dots[d] == null) Color.Transparent else if (selected) MaterialTheme.board.accentInk else MaterialTheme.colorScheme.primary),
+                        .background(if (dots[d] == null) Color.Transparent else if (isToday) MaterialTheme.board.accentInk else MaterialTheme.colorScheme.primary),
                 )
             }
         }

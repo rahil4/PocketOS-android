@@ -66,12 +66,12 @@ fun SettingsScreen(onBack: () -> Unit, onOpenTrash: () -> Unit, vm: SettingsView
 
     updateStatus?.let { status ->
         AlertDialog(
-            onDismissRequest = { if (status != "در حال بررسی…") vm.dismissUpdate() },
+            onDismissRequest = { if (status != "در حال بررسی…" && status != "در حال دانلود…") vm.dismissUpdate() },
             title = { Text("به‌روزرسانی برنامه") },
             text = { Text(status) },
             confirmButton = {
-                if (updateAvailable) TextButton(onClick = vm::openUpdate) { Text("دانلود نسخهٔ جدید") }
-                else if (status != "در حال بررسی…") TextButton(onClick = vm::dismissUpdate) { Text("باشه") }
+                if (updateAvailable) TextButton(onClick = vm::openUpdate) { Text(vm.updateButtonLabel) }
+                else if (status != "در حال بررسی…" && status != "در حال دانلود…") TextButton(onClick = vm::dismissUpdate) { Text("باشه") }
             },
             dismissButton = { if (updateAvailable) TextButton(onClick = vm::dismissUpdate) { Text("بعداً") } },
         )
