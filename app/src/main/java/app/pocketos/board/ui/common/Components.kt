@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,11 +28,25 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.pocketos.board.domain.Names
+import app.pocketos.board.domain.Phone
 import app.pocketos.board.ui.theme.board
+
+/** شماره‌ها حتی در صفحهٔ راست‌به‌چپ باید از چپ به راست خوانده شوند. */
+@Composable
+fun PhoneText(phone: String, modifier: Modifier = Modifier, small: Boolean = false) {
+    Text(
+        Phone.display(phone),
+        modifier = modifier,
+        style = (if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium)
+            .copy(textDirection = TextDirection.Ltr),
+        color = MaterialTheme.board.muted,
+    )
+}
 
 /** رنگ نوار پرونده؛ با id % 6 (ذخیره نمی‌شود). */
 @Composable
@@ -62,6 +77,31 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
         color = MaterialTheme.board.muted,
         modifier = modifier.padding(top = 14.dp, bottom = 2.dp),
     )
+}
+
+/** سربرگ مجزا برای بخش‌های باز و بسته‌شونده، بدون افزودن عملیات اضافه به خود عنوان. */
+@Composable
+fun CollapsibleSectionHeader(
+    title: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.board.line, shape).padding(horizontal = 4.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f)) {
+            TextButton(onClick = onToggle) {
+                Text((if (expanded) "▾ " else "▸ ") + title, color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.titleSmall)
+            }
+        }
+        trailing?.invoke()
+    }
 }
 
 /** چیپ: خاکستریِ دورخط‌دار؛ انتخاب‌شده = پر از رنگ اصلی؛ amber = دورخط کهربایی. */

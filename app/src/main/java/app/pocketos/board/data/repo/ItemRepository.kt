@@ -31,12 +31,21 @@ class ItemRepository @Inject constructor(
     private val cases = db.caseDao()
     private val customers = db.customerDao()
 
-    fun observePinned(customerId: Long?, caseId: Long?): Flow<List<ItemEntity>> = items.observePinned(customerId, caseId)
+    fun observePinned(customerId: Long?, caseId: Long?, rootOnly: Boolean = false): Flow<List<ItemEntity>> = items.observePinned(customerId, caseId, rootOnly)
 
-    fun observeStream(customerId: Long?, caseId: Long?, kind: String?, limit: Int): Flow<List<ItemEntity>> =
-        items.observeStream(customerId, caseId, kind, limit)
+    fun observeStream(customerId: Long?, caseId: Long?, kind: String?, limit: Int, rootOnly: Boolean = false): Flow<List<ItemEntity>> =
+        items.observeStream(customerId, caseId, kind, limit, rootOnly)
 
-    fun observeKindCounts(customerId: Long?, caseId: Long?): Flow<List<KindCount>> = items.observeKindCounts(customerId, caseId)
+    fun observeKindCounts(customerId: Long?, caseId: Long?, rootOnly: Boolean = false): Flow<List<KindCount>> = items.observeKindCounts(customerId, caseId, rootOnly)
+
+    fun observeContentPinned(customerId: Long?, caseId: Long?, rootOnly: Boolean, kind: String?) =
+        items.observeContentPinned(customerId, caseId, rootOnly, kind)
+
+    fun observeContent(customerId: Long?, caseId: Long?, rootOnly: Boolean, kind: String?, limit: Int) =
+        items.observeContent(customerId, caseId, rootOnly, kind, limit)
+
+    fun observeEvents(customerId: Long?, caseId: Long?, rootOnly: Boolean, limit: Int) =
+        items.observeEvents(customerId, caseId, rootOnly, limit)
 
     fun observeInbox(): Flow<List<ItemEntity>> = items.observeInbox()
 
@@ -80,6 +89,15 @@ class ItemRepository @Inject constructor(
         val i = items.get(id) ?: return@withTransaction
         val clean = text.trim()
         items.update(i.copy(text = clean, searchText = Normalize.key("$clean ${i.fileName.orEmpty()}")))
+    }
+
+    /** تغییر نام نمایشی؛ محتوای فایل و مسیر خصوصی دست‌نخورده می‌مانند. */
+    suspend fun renameFile(id: Long, name: String) = db.withTransaction {
+        val item = items.get(id) ?: error("فایل پیدا نشد")
+        require(item.filePath != null && item.deletedAt == null) { "فایل در دسترس نیست" }
+        val clean = name.trim()
+        require(clean.isNotEmpty() && clean.length <= 150 && '/' !in clean && '\\' !in clean) { "نام فایل معتبر نیست" }
+        items.update(item.copy(fileName = clean, searchText = Normalize.key("${item.text} $clean")))
     }
 
     suspend fun setPinned(id: Long, on: Boolean) = items.setPinned(id, if (on) clock.millis() else null)

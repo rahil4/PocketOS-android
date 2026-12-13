@@ -76,11 +76,28 @@ class PhoneFeaturesTest {
     @After
     fun tearDown() = db.close()
 
+    @Test
+    fun renamePhotoChangesOnlyDisplayNameAndSearchIndex() = runBlocking {
+        val stored = files.create("old.jpg", "image/jpeg")
+        val original = byteArrayOf(1, 2, 3)
+        files.file(stored.path).writeBytes(original)
+        val id = items.add(Target(), ItemKind.PHOTO, file = stored)
+        items.renameFile(id, "نقشه.jpg")
+        val updated = requireNotNull(db.itemDao().get(id))
+        assertEquals("نقشه.jpg", updated.fileName)
+        assertEquals(stored.path, updated.filePath)
+        assertTrue(updated.searchText.contains("نقشه"))
+        assertArrayEquals(original, files.file(stored.path).readBytes())
+        assertTrue(runCatching { items.renameFile(id, "../bad.jpg") }.isFailure)
+        files.delete(stored.path)
+    }
+
     // ── تنظیمات ──
     @Test
     fun settingsDefaultsAndPersistence() = runBlocking {
         val d = settings.load()
         assertEquals("auto", d.theme)
+        assertEquals("green", d.colorTheme)
         assertEquals("md", d.fsize)
         assertEquals(19, d.eveningHour)
         assertTrue(d.morningOn)
@@ -88,9 +105,10 @@ class PhoneFeaturesTest {
         assertFalse(d.eveningPush)
         assertTrue(d.pushNames)
 
-        settings.update { it.copy(theme = "dark", fsize = "xl", eveningHour = 0, morningOn = false, morningHour = 6, eveningPush = true, pushNames = false) }
+        settings.update { it.copy(theme = "dark", colorTheme = "blue", fsize = "xl", eveningHour = 0, morningOn = false, morningHour = 6, eveningPush = true, pushNames = false) }
         val n = SettingsRepository(prefs).load() // نمونهٔ تازه از همان prefs
         assertEquals("dark", n.theme)
+        assertEquals("blue", n.colorTheme)
         assertEquals("xl", n.fsize)
         assertEquals(0, n.eveningHour)
         assertFalse(n.morningOn)
@@ -101,7 +119,9 @@ class PhoneFeaturesTest {
 
         prefs.setString(PrefRepository.THEME, "neon")
         prefs.setString(PrefRepository.FSIZE, "huge")
+        prefs.setString(PrefRepository.COLOR_THEME, "neon")
         assertEquals("auto", settings.load().theme)
+        assertEquals("green", settings.load().colorTheme)
         assertEquals("md", settings.load().fsize)
     }
 

@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
                 LocalLayoutDirection provides LayoutDirection.Rtl,
                 LocalDensity provides Density(base.density * s.scale, base.fontScale),
             ) {
-                BoardTheme(dark) { BoardRoot() }
+                BoardTheme(dark = dark, colorTheme = s.colorTheme) { BoardRoot() }
             }
         }
     }

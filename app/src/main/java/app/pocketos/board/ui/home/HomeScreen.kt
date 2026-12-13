@@ -35,11 +35,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.pocketos.board.domain.Digits
 import app.pocketos.board.ui.stream.CaptureBar
 import app.pocketos.board.ui.stream.StreamOverlays
 import app.pocketos.board.ui.stream.StreamScope
 import app.pocketos.board.ui.stream.StreamViewModel
+import app.pocketos.board.ui.stream.TaskRow
 import app.pocketos.board.ui.stream.rememberOverlayState
 import app.pocketos.board.ui.theme.board
 
@@ -49,9 +49,7 @@ fun HomeScreen(
     onOpenCase: (Long) -> Unit,
     onOpenTag: (String) -> Unit,
     onOpenAttention: () -> Unit,
-    onOpenCalendar: () -> Unit,
     onOpenTomorrow: (java.time.LocalDate) -> Unit,
-    onOpenInbox: () -> Unit,
     onOpenEvening: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenChat: () -> Unit,
@@ -78,7 +76,7 @@ fun HomeScreen(
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         LazyColumn(
             Modifier.weight(1f).padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(top = 14.dp, bottom = 16.dp),
         ) {
             item("hrow") {
@@ -99,13 +97,31 @@ fun HomeScreen(
                 }
             }
             item("growth") { GrowthCard(tree) }
-            item("cal") {
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("تقویم و کارهای روز ←", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.board.muted, modifier = Modifier.clickable(onClick = onOpenCalendar))
+            if (st.loaded) {
+                item("today") {
+                    val shape = RoundedCornerShape(20.dp)
+                    Column(Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surface)
+                        .border(1.dp, MaterialTheme.board.line, shape).padding(horizontal = 14.dp, vertical = 10.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("کارهای امروز و مانده", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                            Text("مشاهدهٔ همه ←", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.clickable(onClick = onOpenAttention).padding(8.dp))
+                        }
+                        if (st.todayTasks.isEmpty()) {
+                            Text("کاری برای امروز یا مانده‌ای ثبت نشده", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.board.muted, modifier = Modifier.padding(vertical = 8.dp))
+                        }
+                        st.todayTasks.forEach { row ->
+                            row.task?.let { task ->
+                                TaskRow(task, stream, onTag = onOpenTag, showDue = false) {
+                                    Text(listOfNotNull(row.entry.customerName, row.entry.sub.takeIf { it.isNotBlank() }).joinToString(" · "),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (row.entry.amber) MaterialTheme.board.amber else MaterialTheme.board.muted)
+                                }
+                            }
+                        }
+                    }
                 }
-            }
-            if (st.inboxN > 0) {
-                item("inbox") { LinkCard(Digits.fa("${st.inboxN} مورد در صندوق"), surface = true, onClick = onOpenInbox) }
             }
             if (st.evening) {
                 item("evening") {

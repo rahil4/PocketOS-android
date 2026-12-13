@@ -55,12 +55,27 @@ import app.pocketos.board.ui.theme.board
 fun SettingsScreen(onBack: () -> Unit, onOpenTrash: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     val b by vm.backupState.collectAsStateWithLifecycle()
+    val updateStatus by vm.updateStatus.collectAsStateWithLifecycle()
+    val updateAvailable by vm.updateAvailable.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     val createData = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { vm.createData(it) }
     val createFiles = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { vm.createFiles(it) }
     val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { vm.inspect(it) }
     val pickWebFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { vm.pickWebFiles(it) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshBackup() }
+
+    updateStatus?.let { status ->
+        AlertDialog(
+            onDismissRequest = { if (status != "در حال بررسی…") vm.dismissUpdate() },
+            title = { Text("به‌روزرسانی برنامه") },
+            text = { Text(status) },
+            confirmButton = {
+                if (updateAvailable) TextButton(onClick = vm::openUpdate) { Text("دانلود نسخهٔ جدید") }
+                else if (status != "در حال بررسی…") TextButton(onClick = vm::dismissUpdate) { Text("باشه") }
+            },
+            dismissButton = { if (updateAvailable) TextButton(onClick = vm::dismissUpdate) { Text("بعداً") } },
+        )
+    }
 
     b.busy?.let { msg ->
         AlertDialog(
@@ -97,6 +112,16 @@ fun SettingsScreen(onBack: () -> Unit, onOpenTrash: () -> Unit, vm: SettingsView
                 Pill("←", onClick = onBack)
             }
         }
+        item("updates") {
+            SurfaceCard {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    Text("به‌روزرسانی برنامه", style = MaterialTheme.typography.titleSmall)
+                    Text("بررسی نسخهٔ جدید در GitHub؛ دانلود و نصب با تأیید شما انجام می‌شود.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted)
+                    TextButton(onClick = vm::checkUpdates) { Text("بررسی به‌روزرسانی") }
+                }
+            }
+        }
         item("trash") {
             Row(Modifier.fillMaxWidth().clickable(onClick = onOpenTrash).padding(vertical = 12.dp, horizontal = 2.dp)) {
                 Text("سطل بازیافت", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
@@ -108,6 +133,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenTrash: () -> Unit, vm: SettingsView
             SurfaceCard {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SelectField("ظاهر", AppSettings.THEMES, s.theme) { c -> vm.update { it.copy(theme = c) } }
+                    SelectField("رنگ برنامه", AppSettings.COLOR_THEMES, s.colorTheme) { c -> vm.update { it.copy(colorTheme = c) } }
                     SelectField("اندازهٔ نوشته", AppSettings.SIZES, s.fsize) { c -> vm.update { it.copy(fsize = c) } }
                     SelectField(
                         "یادآوری «بستن روز» از ساعت",
@@ -149,7 +175,9 @@ fun SettingsScreen(onBack: () -> Unit, onOpenTrash: () -> Unit, vm: SettingsView
             SurfaceCard {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("پشتیبان", style = MaterialTheme.typography.titleMedium)
-                    Text(b.status, style = MaterialTheme.typography.bodyMedium, color = if (b.status.startsWith("✓")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                    Text("داده‌ها: ${b.status}", style = MaterialTheme.typography.bodyMedium)
+                    Text("عکس‌ها و فایل‌ها: ${b.filesStatus}", style = MaterialTheme.typography.bodyMedium)
+                    Text("برای نسخه‌های قدیمی، نوع آخرین پشتیبان مشخص نیست؛ پس از تهیهٔ پشتیبان جدید این وضعیت ثبت می‌شود.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted)
                     Text(
                         "پشتیبان داخل اپ نمی‌ماند؛ هر جا انتخاب کنید ذخیره می‌شود (گوشی، Google Drive، …). فایل را جایی امن نگه دارید.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted,
@@ -160,7 +188,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenTrash: () -> Unit, vm: SettingsView
                         "پشتیبانِ عکس‌ها بدون «داده‌ها» به کار نمی‌آید؛ هر دو را با هم نگه دارید. «داده‌ها» کوچک است؛ هفته‌ای یک‌بار کافی است، و «عکس‌ها و فایل‌ها» هر چند وقت یک‌بار.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted,
                     )
-                    CheckRow("هر جمعه صبح، اعلان «یک نسخه‌ی پشتیبان بگیر» (اگر ۷ روز نگرفته باشید)", s.backupRemind) { c -> vm.update { it.copy(backupRemind = c) } }
+                    CheckRow("هر جمعه صبح، اعلان «یک نسخه‌ی پشتیبان بگیر» (اگر ۷ روز پشتیبان داده‌ها نگرفته باشید)", s.backupRemind) { c -> vm.update { it.copy(backupRemind = c) } }
                     Pill("بازیابی از پشتیبان (خود اپ یا وب‌اپ)…") { openBackup.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }
                 }
             }

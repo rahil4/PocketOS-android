@@ -45,8 +45,8 @@ import app.pocketos.board.domain.AssistantTexts
 import app.pocketos.board.domain.Block
 import app.pocketos.board.domain.Digits
 import app.pocketos.board.domain.NavTarget
-import app.pocketos.board.domain.Phone
 import app.pocketos.board.ui.common.Chip
+import app.pocketos.board.ui.common.PhoneText
 import app.pocketos.board.ui.common.Pill
 import app.pocketos.board.ui.theme.board
 
@@ -144,7 +144,7 @@ private fun Bubble(m: Msg, vm: ChatViewModel, onSay: (String) -> Unit, onNavigat
                 is Block.CustomerCard -> {
                     Text(b.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                     if (b.sub.isNotEmpty()) Text(b.sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted)
-                    if (b.phone.isNotBlank()) Text(Phone.display(b.phone), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted)
+                    if (b.phone.isNotBlank()) PhoneText(b.phone, small = true)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Pill("باز کردن") { onNavigate(NavTarget.Customer(b.customerId)) }
                         if (b.phone.isNotBlank()) Pill("📞 تماس") {

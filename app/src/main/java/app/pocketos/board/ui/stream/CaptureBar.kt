@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,16 +50,14 @@ import app.pocketos.board.ui.theme.board
 import kotlinx.coroutines.delay
 
 /**
- * دک ثبت: «ثبت در: …» و چهار دکمهٔ آیکونی (یادداشت، صدا، عکس، بیشتر). کار زمان‌دار هم از «یادداشت» ثبت می‌شود
- * (روز و تکرار از متن تشخیص داده می‌شود).
- * «بیشتر»: فایل، عکس از گالری، موقعیت من.
+ * دک ثبت: انتخاب مقصد و دکمه‌های آیکونی برای یادداشت، صدا، عکس، فایل، گالری و موقعیت.
+ * کار زمان‌دار هم از «یادداشت» ثبت می‌شود (روز و تکرار از متن تشخیص داده می‌شود).
  */
 @Composable
 fun CaptureBar(vm: StreamViewModel, onPickTarget: () -> Unit, onNote: () -> Unit) {
     val ctx = LocalContext.current
     val label by vm.targetLabel.collectAsStateWithLifecycle()
     var recording by remember { mutableStateOf(false) }
-    var more by remember { mutableStateOf(false) }
     var camFile by remember { mutableStateOf<StoredFile?>(null) }
 
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
@@ -88,9 +85,9 @@ fun CaptureBar(vm: StreamViewModel, onPickTarget: () -> Unit, onNote: () -> Unit
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("ثبت در", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.board.muted)
-            Text("  $label ▾", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f), maxLines = 1)
+            Text("  $label ▾", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             IconBtn(R.drawable.ic_note, "یادداشت", main = true, modifier = Modifier.weight(1f), onClick = onNote)
             IconBtn(R.drawable.ic_mic, "صدا", modifier = Modifier.weight(1f)) {
                 if (has(Manifest.permission.RECORD_AUDIO)) recording = true else micPermission.launch(Manifest.permission.RECORD_AUDIO)
@@ -100,20 +97,15 @@ fun CaptureBar(vm: StreamViewModel, onPickTarget: () -> Unit, onNote: () -> Unit
                 camFile = f
                 camera.launch(vm.files.uriFor(f.path))
             }
-            Box(Modifier.weight(1f)) {
-                IconBtn(R.drawable.ic_plus, "بیشتر", modifier = Modifier.fillMaxWidth()) { more = true }
-                DropdownMenu(more, { more = false }) {
-                    DropdownMenuItem({ Text("فایل") }, { more = false; docs.launch(arrayOf("*/*")) })
-                    DropdownMenuItem({ Text("عکس از گالری") }, {
-                        more = false
-                        gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    })
-                    DropdownMenuItem({ Text("موقعیت من") }, {
-                        more = false
-                        if (has(Manifest.permission.ACCESS_FINE_LOCATION) || has(Manifest.permission.ACCESS_COARSE_LOCATION)) vm.addLocation()
-                        else locPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-                    })
-                }
+            IconBtn(R.drawable.ic_capture_file, "فایل", modifier = Modifier.weight(1f)) {
+                docs.launch(arrayOf("*/*"))
+            }
+            IconBtn(R.drawable.ic_capture_gallery, "عکس از گالری", modifier = Modifier.weight(1f)) {
+                gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }
+            IconBtn(R.drawable.ic_capture_location, "موقعیت من", modifier = Modifier.weight(1f)) {
+                if (has(Manifest.permission.ACCESS_FINE_LOCATION) || has(Manifest.permission.ACCESS_COARSE_LOCATION)) vm.addLocation()
+                else locPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
             }
         }
     }
@@ -129,11 +121,8 @@ private fun IconBtn(icon: Int, desc: String, modifier: Modifier, main: Boolean =
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            painterResource(icon), contentDescription = desc,
-            tint = if (main) MaterialTheme.board.accentInk else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(22.dp),
-        )
+        val tint = if (main) MaterialTheme.board.accentInk else MaterialTheme.colorScheme.onSurface
+        Icon(painterResource(icon), contentDescription = desc, tint = tint, modifier = Modifier.size(22.dp))
     }
 }
 

@@ -57,7 +57,7 @@ class ReminderService @Inject constructor(
             prefs.setString(PrefRepository.LAST_EVENING, today.toString())
         }
         // جمعه صبح: «یک نسخهٔ پشتیبان بگیر» (اگر ۷ روز نگرفته باشید)
-        val ago = BackupStatus.daysSince(prefs.getString(PrefRepository.LAST_BACKUP), today)
+        val ago = BackupStatus.daysSince(prefs.getString(PrefRepository.LAST_DATA_BACKUP), today)
         if (Reminders.backupDue(s.backupRemind, today, now.hour, s.morningHour, prefs.getString(PrefRepository.LAST_BACKUP_REMIND), ago)) {
             Reminders.backup(ago).let { sink.show(it); sent += it }
             prefs.setString(PrefRepository.LAST_BACKUP_REMIND, today.toString())

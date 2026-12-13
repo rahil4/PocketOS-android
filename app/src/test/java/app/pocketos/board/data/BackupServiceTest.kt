@@ -123,6 +123,8 @@ class BackupServiceTest {
         assertTrue(String(e["notes.csv"]!!, Charsets.UTF_8).contains("\"شمارهٔ سند, ۱۲۳۴۵\""))
         assertTrue(String(e["README.txt"]!!, Charsets.UTF_8).contains("بازیابی از پشتیبان"))
         assertEquals(today.toString(), prefs.getString(PrefRepository.LAST_BACKUP))
+        assertEquals(today.toString(), prefs.getString(PrefRepository.LAST_DATA_BACKUP))
+        assertNull(prefs.getString(PrefRepository.LAST_FILES_BACKUP))
     }
 
     @Test
@@ -135,6 +137,8 @@ class BackupServiceTest {
         val (n, _) = backup.writeFiles(out)
         assertEquals(2, n)
         val e = entries(out.toByteArray())
+        assertEquals(today.toString(), prefs.getString(PrefRepository.LAST_FILES_BACKUP))
+        assertNull(prefs.getString(PrefRepository.LAST_DATA_BACKUP))
         assertArrayEquals(a, e[fa.path])
         assertArrayEquals(b, e[fb.path])
     }

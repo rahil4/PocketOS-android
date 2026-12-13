@@ -1,6 +1,7 @@
 package app.pocketos.board.ui.stream
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Intent
 import android.media.MediaPlayer
 import android.net.Uri
@@ -56,9 +57,9 @@ import app.pocketos.board.domain.Stamp
 import app.pocketos.board.domain.Tags
 import app.pocketos.board.domain.When
 import app.pocketos.board.ui.common.Chip
+import app.pocketos.board.ui.common.CollapsibleSectionHeader
 import app.pocketos.board.ui.common.EmptyNote
 import app.pocketos.board.ui.common.Pill
-import app.pocketos.board.ui.common.SectionLabel
 import app.pocketos.board.ui.common.SurfaceCard
 import app.pocketos.board.ui.common.TagChip
 import app.pocketos.board.ui.theme.board
@@ -68,7 +69,7 @@ import java.time.ZoneId
 
 private val KIND_LABELS = listOf(
     ItemKind.PHOTO to "عکس", ItemKind.TEXT to "یادداشت", ItemKind.AUDIO to "صدا",
-    ItemKind.FILE to "فایل", ItemKind.PLACE to "موقعیت", ItemKind.EVENT to "✓ انجام‌شده",
+    ItemKind.FILE to "فایل", ItemKind.PLACE to "موقعیت",
 )
 
 private fun toast(ctx: android.content.Context, msg: String) = Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
@@ -153,53 +154,119 @@ fun TaskRow(
 
 // ───────────────────────── سابقه ─────────────────────────
 
-/** سابقه: چیپ‌های نوع، سنجاق‌شده‌ها، مورد‌ها، «نمایش قدیمی‌تر». */
-fun LazyListScope.historySection(
+/** محتوا و رویدادها جداگانه دریافت و صفحه‌بندی می‌شوند. */
+fun LazyListScope.contentSection(
+    st: StreamState,
+    vm: StreamViewModel,
+    nowMillis: Long,
+    onTag: (String) -> Unit,
+    contentOpen: Boolean,
+    onToggleContent: () -> Unit,
+    unified: Boolean = false,
+    onViewPhoto: (ItemEntity) -> Unit,
+) {
+    if (unified) {
+        item("content-unified") {
+            SurfaceCard {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                    TextButton(onClick = onToggleContent) {
+                        Text((if (contentOpen) "▾ " else "▸ ") + "یادداشت‌ها و فایل‌ها",
+                            color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall)
+                    }
+                    if (contentOpen) {
+                        val kinds = KIND_LABELS.filter { (kind, _) -> (st.kinds[kind] ?: 0) > 0 }
+                        if (kinds.isNotEmpty()) {
+                            androidx.compose.foundation.lazy.LazyRow(
+                                Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                item { Chip("همه", selected = st.kind == null) { vm.setKind(null) } }
+                                kinds.forEach { (kind, label) ->
+                                    item(kind) { Chip(Digits.fa("$label · ${st.kinds[kind]}"), selected = st.kind == kind) { vm.setKind(kind) } }
+                                }
+                            }
+                        }
+                        val visibleItems = st.pinned + st.items
+                        if (st.loaded && visibleItems.isEmpty()) {
+                            EmptyNote(if (st.kind == null) "هنوز یادداشت یا فایلی ثبت نشده." else "چیزی از این نوع نیست.")
+                        }
+                        visibleItems.forEachIndexed { index, entry ->
+                            androidx.compose.runtime.key(entry.id) {
+                                if (index > 0) HorizontalDivider(color = MaterialTheme.board.line, modifier = Modifier.padding(horizontal = 8.dp))
+                                ItemCard(entry, vm, nowMillis, onTag, onViewPhoto, standalone = false)
+                            }
+                        }
+                        if (st.hasMore) TextButton({ vm.showMore() }) { Text("نمایش موارد قدیمی‌تر") }
+                    }
+                }
+            }
+        }
+        return
+    }
+    item("h-label") { CollapsibleSectionHeader("یادداشت‌ها و فایل‌ها", contentOpen, onToggleContent) }
+    if (contentOpen) {
+        val kinds = KIND_LABELS.filter { (k, _) -> (st.kinds[k] ?: 0) > 0 }
+        if (kinds.isNotEmpty()) {
+            item("h-chips") {
+                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    item { Chip("همه", selected = st.kind == null) { vm.setKind(null) } }
+                    kinds.forEach { (k, label) -> item(k) { Chip(Digits.fa("$label · ${st.kinds[k]}"), selected = st.kind == k) { vm.setKind(k) } } }
+                }
+            }
+        }
+        if (st.pinned.isNotEmpty()) {
+            items(st.pinned.size, key = { "p${st.pinned[it].id}" }) { ItemCard(st.pinned[it], vm, nowMillis, onTag, onViewPhoto) }
+        }
+        if (st.kind == ItemKind.PHOTO) {
+            val photos = st.items.filter { it.filePath != null }
+            val rows = photos.chunked(3)
+            items(rows.size, key = { "g${rows[it].first().id}" }) { r ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    rows[r].forEach { p ->
+                        AsyncImage(
+                            model = vm.files.file(p.filePath!!), contentDescription = null, contentScale = ContentScale.Crop,
+                            modifier = Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(8.dp)).clickable { onViewPhoto(p) },
+                        )
+                    }
+                    repeat(3 - rows[r].size) { Box(Modifier.weight(1f)) }
+                }
+            }
+        } else {
+            items(st.items.size, key = { "i${st.items[it].id}" }) { ItemCard(st.items[it], vm, nowMillis, onTag, onViewPhoto) }
+        }
+        if (st.hasMore) item("more") { TextButton({ vm.showMore() }) { Text("نمایش موارد قدیمی‌تر") } }
+        if (st.loaded && st.items.isEmpty() && st.pinned.isEmpty()) {
+            item("empty") { EmptyNote(if (st.kind == null) "هنوز یادداشت یا فایلی ثبت نشده." else "چیزی از این نوع نیست.") }
+        }
+    }
+}
+
+fun LazyListScope.activitySection(
     st: StreamState,
     vm: StreamViewModel,
     nowMillis: Long,
     onTag: (String) -> Unit,
     onViewPhoto: (ItemEntity) -> Unit,
 ) {
-    item("h-label") { SectionLabel("سابقه") }
-    val kinds = KIND_LABELS.filter { (k, _) -> (st.kinds[k] ?: 0) > 0 }
-    if (kinds.isNotEmpty()) {
-        item("h-chips") {
-            androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                item { Chip("همه", selected = st.kind == null) { vm.setKind(null) } }
-                kinds.forEach { (k, label) -> item(k) { Chip(Digits.fa("$label · ${st.kinds[k]}"), selected = st.kind == k) { vm.setKind(k) } } }
-            }
-        }
-    }
-    if (st.pinned.isNotEmpty() && st.kind == null) {
-        items(st.pinned.size, key = { "p${st.pinned[it].id}" }) { ItemCard(st.pinned[it], vm, nowMillis, onTag, onViewPhoto) }
-    }
-    if (st.kind == ItemKind.PHOTO) {
-        val photos = st.items.filter { it.filePath != null }
-        val rows = photos.chunked(3)
-        items(rows.size, key = { "g${rows[it].first().id}" }) { r ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                rows[r].forEach { p ->
-                    AsyncImage(
-                        model = vm.files.file(p.filePath!!), contentDescription = null, contentScale = ContentScale.Crop,
-                        modifier = Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(8.dp)).clickable { onViewPhoto(p) },
-                    )
+    item("activity") {
+        var expanded by rememberSaveable { mutableStateOf(false) }
+        Column(Modifier.fillMaxWidth()) {
+            val count = st.kinds[ItemKind.EVENT] ?: 0
+            CollapsibleSectionHeader(Digits.fa("سابقهٔ فعالیت‌ها ($count)"), expanded, { expanded = !expanded })
+            if (expanded) {
+                if (st.events.isEmpty()) EmptyNote("هنوز فعالیتی ثبت نشده است.")
+                st.events.forEach { event ->
+                    androidx.compose.runtime.key(event.id) { ItemCard(event, vm, nowMillis, onTag, onViewPhoto) }
                 }
-                repeat(3 - rows[r].size) { Box(Modifier.weight(1f)) }
+                if (st.hasMoreEvents) TextButton({ vm.showMoreEvents() }) { Text("نمایش فعالیت‌های قدیمی‌تر") }
             }
         }
-    } else {
-        items(st.items.size, key = { "i${st.items[it].id}" }) { ItemCard(st.items[it], vm, nowMillis, onTag, onViewPhoto) }
-    }
-    if (st.hasMore) item("more") { TextButton({ vm.showMore() }) { Text("نمایش موارد قدیمی‌تر") } }
-    if (st.loaded && st.items.isEmpty() && st.pinned.isEmpty()) {
-        item("empty") { EmptyNote(if (st.kind == null) "هنوز چیزی ثبت نشده. از پایین صفحه یادداشت، عکس، صدا یا فایل اضافه کن." else "چیزی از این نوع نیست.") }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ItemCard(item: ItemEntity, vm: StreamViewModel, nowMillis: Long, onTag: (String) -> Unit, onViewPhoto: (ItemEntity) -> Unit) {
+fun ItemCard(item: ItemEntity, vm: StreamViewModel, nowMillis: Long, onTag: (String) -> Unit, onViewPhoto: (ItemEntity) -> Unit, standalone: Boolean = true) {
     val ctx = LocalContext.current
     var menu by remember { mutableStateOf(false) }
     var dialog by rememberSaveable { mutableStateOf("") }
@@ -229,7 +296,7 @@ fun ItemCard(item: ItemEntity, vm: StreamViewModel, nowMillis: Long, onTag: (Str
         return
     }
 
-    SurfaceCard {
+    ItemContainer(standalone) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -296,6 +363,11 @@ fun ItemCard(item: ItemEntity, vm: StreamViewModel, nowMillis: Long, onTag: (Str
     }
 }
 
+@Composable
+private fun ItemContainer(standalone: Boolean, content: @Composable () -> Unit) {
+    if (standalone) SurfaceCard { content() } else content()
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun NoteText(text: String, onTag: (String) -> Unit) {
@@ -346,13 +418,19 @@ private fun AudioRow(files: FileStore, path: String) {
 /** اشتراک یک فایل با برنامه‌های دیگر. */
 fun shareFile(ctx: android.content.Context, files: FileStore, item: ItemEntity) {
     val path = item.filePath ?: return
-    val send = Intent(Intent.ACTION_SEND).setType(item.mime ?: "*/*")
-        .putExtra(Intent.EXTRA_STREAM, files.uriFor(path))
-        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     try {
+        if (!files.file(path).isFile) {
+            toast(ctx, "فایل پیدا نشد")
+            return
+        }
+        val uri = files.uriFor(path)
+        val send = Intent(Intent.ACTION_SEND).setType(item.mime ?: if (item.kind == ItemKind.PHOTO) "image/*" else "*/*")
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            .apply { clipData = ClipData.newRawUri("file", uri) }
         ctx.startActivity(Intent.createChooser(send, null))
-    } catch (_: ActivityNotFoundException) {
-        toast(ctx, "اشتراک ممکن نشد")
+    } catch (_: Exception) {
+        toast(ctx, "اشتراک فایل ممکن نشد")
     }
 }
 

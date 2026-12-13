@@ -1,10 +1,15 @@
 package app.pocketos.board.ui.calendar
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,17 +18,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,9 +51,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -69,6 +80,10 @@ import java.time.LocalDate
 
 private val WEEKDAY_LETTERS = listOf("ش", "ی", "د", "س", "چ", "پ", "ج")
 
+private enum class TaskFilter(val label: String, val code: String) {
+    CALENDAR("تقویم", ""), TODAY("امروز", "today"), OVERDUE("عقب‌افتاده", "overdue"), FUTURE("آینده", "future"), DONE("انجام‌شده", "done")
+}
+
 private class Nav(val customer: (Long) -> Unit, val case: (Long) -> Unit, val tag: (String) -> Unit)
 
 @Composable
@@ -84,28 +99,11 @@ fun CalendarScreen(
     val strip by vm.strip.collectAsStateWithLifecycle()
     val today = vm.today
     val nav = Nav(onOpenCustomer, onOpenCase) { vm.setTag(it) }
+    var taskFilter by rememberSaveable { mutableStateOf(TaskFilter.CALENDAR) }
+    val filtered by remember(taskFilter, today) { vm.filteredTasks(taskFilter.code) }.collectAsStateWithLifecycle(initialValue = emptyList())
 
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp)) {
-        // انتخاب‌گر نما
-        val segShape = RoundedCornerShape(14.dp)
-        Row(
-            Modifier.fillMaxWidth().padding(top = 14.dp).clip(segShape).background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.board.line, segShape).padding(3.dp),
-        ) {
-            CalView.entries.forEach { v ->
-                val on = ui.view == v
-                Text(
-                    v.label,
-                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(11.dp))
-                        .background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent)
-                        .clickable { vm.setView(v) }.padding(vertical = 8.dp),
-                    textAlign = TextAlign.Center,
-                    fontSize = 16.sp,
-                    fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
-                    color = if (on) MaterialTheme.board.accentInk else MaterialTheme.board.muted,
-                )
-            }
-        }
+        CalendarViewSelector(ui.view, vm::setView)
         // جست‌وجو همیشه بالاست
         OutlinedTextField(
             query, { vm.query.value = it }, singleLine = true,
@@ -117,6 +115,25 @@ fun CalendarScreen(
 
         if (query.isNotBlank()) {
             SearchResults(result, today, stream, nav) { vm.openDay(it) }
+            return@Column
+        }
+
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TaskFilter.entries.forEach { filter ->
+                FilterChip(selected = filter == taskFilter, onClick = { taskFilter = filter }, label = { Text(filter.label) })
+            }
+        }
+        if (taskFilter != TaskFilter.CALENDAR) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                if (filtered.isEmpty()) item { EmptyNote("کاری در این دسته نیست") }
+                if (filtered.size > 200) item { Text("فقط ۲۰۰ کار اول نشان داده می‌شود.", style = MaterialTheme.typography.bodySmall) }
+                items(filtered.take(200), key = { it.task.id }) { row ->
+                    TaskRow(row.task, stream, onTag = { taskFilter = TaskFilter.CALENDAR; vm.setTag(it) }, done = row.task.doneAt != null) {
+                        val label = listOfNotNull(row.customerName, row.caseTitle).joinToString(" · ")
+                        if (label.isNotEmpty()) Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted)
+                    }
+                }
+            }
             return@Column
         }
 
@@ -165,6 +182,52 @@ fun CalendarScreen(
 }
 
 // ───────────────────────── اجزا ─────────────────────────
+
+/** انتخاب‌گر بومی با نشانگر لغزنده، الهام‌گرفته از HaloToggleGroup. */
+@Composable
+private fun CalendarViewSelector(selected: CalView, onSelect: (CalView) -> Unit) {
+    val views = CalView.entries
+    val shape = RoundedCornerShape(50)
+    val surface = MaterialTheme.colorScheme.surface
+    val line = MaterialTheme.board.line
+    val accent = MaterialTheme.colorScheme.primary
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().padding(top = 14.dp).height(48.dp)
+            .clip(shape)
+            .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.55f), line, accent.copy(alpha = 0.35f))))
+            .padding(1.dp)
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(surface, surface.copy(alpha = 0.96f))))
+            .border(1.dp, line, shape).padding(3.dp)
+            .selectableGroup(),
+    ) {
+        val width = maxWidth / views.size
+        val target = width * views.indexOf(selected).coerceAtLeast(0)
+        val position by animateDpAsState(
+            targetValue = target,
+            animationSpec = spring(dampingRatio = 0.83f, stiffness = 420f),
+            label = "calendar-view-thumb",
+        )
+        Box(Modifier.offset(x = position).width(width).height(40.dp).clip(shape)
+            .background(Brush.verticalGradient(listOf(accent, accent.copy(alpha = 0.82f))))
+            .border(1.dp, accent.copy(alpha = 0.7f), shape))
+        Row(Modifier.fillMaxSize()) {
+            views.forEach { view ->
+                val active = view == selected
+                Box(
+                    Modifier.weight(1f).fillMaxSize().clip(shape)
+                        .selectable(selected = active, role = Role.RadioButton, onClick = { onSelect(view) }),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(view.label, style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        color = if (active) MaterialTheme.board.accentInk else MaterialTheme.board.muted,
+                        maxLines = 1)
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun TagBar(tag: String, onClear: () -> Unit) {

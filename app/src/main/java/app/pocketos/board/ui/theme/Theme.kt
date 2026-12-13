@@ -17,10 +17,15 @@ val MaterialTheme.board: BoardColors
     @Composable @ReadOnlyComposable get() = LocalBoardColors.current
 
 @Composable
-fun BoardTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalBoardColors provides if (dark) DarkBoardColors else LightBoardColors) {
+fun BoardTheme(dark: Boolean = isSystemInDarkTheme(), colorTheme: String = "green", content: @Composable () -> Unit) {
+    val blue = colorTheme == "blue"
+    val colors = if (blue) { if (dark) DarkBlueBoardColors else LightBlueBoardColors }
+        else { if (dark) DarkBoardColors else LightBoardColors }
+    val scheme = if (blue) { if (dark) DarkBlueScheme else LightBlueScheme }
+        else { if (dark) DarkScheme else LightScheme }
+    CompositionLocalProvider(LocalBoardColors provides colors) {
         MaterialTheme(
-            colorScheme = if (dark) DarkScheme else LightScheme,
+            colorScheme = scheme,
             typography = BoardTypography,
             shapes = Shapes(
                 extraSmall = RoundedCornerShape(12.dp), small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(16.dp),

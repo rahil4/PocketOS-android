@@ -29,7 +29,11 @@ class TaskRepository @Inject constructor(
 
     fun observeOpenByCustomer(customerId: Long): Flow<List<TaskEntity>> = tasks.observeOpenByCustomer(customerId)
 
+    fun observeOpenRootByCustomer(customerId: Long): Flow<List<TaskEntity>> = tasks.observeOpenRootByCustomer(customerId)
+
     fun observeOpenByCase(caseId: Long): Flow<List<TaskEntity>> = tasks.observeOpenByCase(caseId)
+
+    fun observeUnscheduled() = tasks.observeUnscheduled()
 
     private fun today(): LocalDate = LocalDate.now(clock)
 

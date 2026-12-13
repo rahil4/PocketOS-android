@@ -289,24 +289,51 @@ interface ItemDao {
     @Query(
         """SELECT * FROM items WHERE deletedAt IS NULL AND pinnedAt IS NOT NULL
            AND (:customerId IS NULL OR customerId = :customerId) AND (:caseId IS NULL OR caseId = :caseId)
+           AND (:rootOnly = 0 OR caseId IS NULL)
            ORDER BY pinnedAt DESC""",
     )
-    fun observePinned(customerId: Long?, caseId: Long?): Flow<List<ItemEntity>>
+    fun observePinned(customerId: Long?, caseId: Long?, rootOnly: Boolean): Flow<List<ItemEntity>>
 
     @Query(
         """SELECT * FROM items WHERE deletedAt IS NULL AND pinnedAt IS NULL
            AND (:customerId IS NULL OR customerId = :customerId) AND (:caseId IS NULL OR caseId = :caseId)
-           AND (:kind IS NULL OR kind = :kind)
+           AND (:rootOnly = 0 OR caseId IS NULL) AND (:kind IS NULL OR kind = :kind)
            ORDER BY createdAt DESC, id DESC LIMIT :limit""",
     )
-    fun observeStream(customerId: Long?, caseId: Long?, kind: String?, limit: Int): Flow<List<ItemEntity>>
+    fun observeStream(customerId: Long?, caseId: Long?, kind: String?, limit: Int, rootOnly: Boolean): Flow<List<ItemEntity>>
 
     @Query(
         """SELECT kind, COUNT(*) AS n FROM items WHERE deletedAt IS NULL
            AND (:customerId IS NULL OR customerId = :customerId) AND (:caseId IS NULL OR caseId = :caseId)
+           AND (:rootOnly = 0 OR caseId IS NULL)
            GROUP BY kind""",
     )
-    fun observeKindCounts(customerId: Long?, caseId: Long?): Flow<List<KindCount>>
+    fun observeKindCounts(customerId: Long?, caseId: Long?, rootOnly: Boolean): Flow<List<KindCount>>
+
+    // Separate pagination prevents activity events from consuming the content page (and vice versa).
+    @Query(
+        """SELECT * FROM items WHERE deletedAt IS NULL AND kind != 'event' AND pinnedAt IS NOT NULL
+           AND (:customerId IS NULL OR customerId = :customerId) AND (:caseId IS NULL OR caseId = :caseId)
+           AND (:rootOnly = 0 OR caseId IS NULL) AND (:kind IS NULL OR kind = :kind)
+           ORDER BY pinnedAt DESC, id DESC""",
+    )
+    fun observeContentPinned(customerId: Long?, caseId: Long?, rootOnly: Boolean, kind: String?): Flow<List<ItemEntity>>
+
+    @Query(
+        """SELECT * FROM items WHERE deletedAt IS NULL AND kind != 'event' AND pinnedAt IS NULL
+           AND (:customerId IS NULL OR customerId = :customerId) AND (:caseId IS NULL OR caseId = :caseId)
+           AND (:rootOnly = 0 OR caseId IS NULL) AND (:kind IS NULL OR kind = :kind)
+           ORDER BY createdAt DESC, id DESC LIMIT :limit""",
+    )
+    fun observeContent(customerId: Long?, caseId: Long?, rootOnly: Boolean, kind: String?, limit: Int): Flow<List<ItemEntity>>
+
+    @Query(
+        """SELECT * FROM items WHERE deletedAt IS NULL AND kind = 'event'
+           AND (:customerId IS NULL OR customerId = :customerId) AND (:caseId IS NULL OR caseId = :caseId)
+           AND (:rootOnly = 0 OR caseId IS NULL)
+           ORDER BY createdAt DESC, id DESC LIMIT :limit""",
+    )
+    fun observeEvents(customerId: Long?, caseId: Long?, rootOnly: Boolean, limit: Int): Flow<List<ItemEntity>>
 
     @Query(
         """SELECT * FROM items WHERE customerId IS NULL AND caseId IS NULL AND deletedAt IS NULL
@@ -373,10 +400,27 @@ interface TaskDao {
     fun observeOpenByCustomer(customerId: Long): Flow<List<TaskEntity>>
 
     @Query(
+        """SELECT * FROM tasks WHERE customerId = :customerId AND caseId IS NULL AND deletedAt IS NULL AND doneAt IS NULL
+           ORDER BY dueDay IS NULL, dueDay, createdAt""",
+    )
+    fun observeOpenRootByCustomer(customerId: Long): Flow<List<TaskEntity>>
+
+    @Query(
         """SELECT * FROM tasks WHERE caseId = :caseId AND deletedAt IS NULL AND doneAt IS NULL
            ORDER BY dueDay IS NULL, dueDay, createdAt""",
     )
     fun observeOpenByCase(caseId: Long): Flow<List<TaskEntity>>
+
+    /** کارهای باز بدون تاریخ در همهٔ مقصدهای فعال، از جمله صندوق ورودی. */
+    @Query(
+        """SELECT t.*, c.name AS customerName, k.title AS caseTitle, c.searchText AS customerSearch, k.searchText AS caseSearch
+           FROM tasks t LEFT JOIN customers c ON c.id = t.customerId LEFT JOIN cases k ON k.id = t.caseId
+           WHERE t.deletedAt IS NULL AND t.doneAt IS NULL AND t.dueDay IS NULL
+             AND (t.customerId IS NULL OR (c.id IS NOT NULL AND c.deletedAt IS NULL))
+             AND (t.caseId IS NULL OR (k.id IS NOT NULL AND k.deletedAt IS NULL))
+           ORDER BY t.createdAt DESC, t.id DESC""",
+    )
+    fun observeUnscheduled(): Flow<List<CalTaskRow>>
 
     @Query(
         """SELECT t.*, c.name AS customerName, k.title AS caseTitle, c.searchText AS customerSearch, k.searchText AS caseSearch
@@ -413,6 +457,18 @@ interface TaskDao {
            ORDER BY t.dueDay, t.id LIMIT :limit""",
     )
     fun observeOpenRange(from: String, to: String, limit: Int): Flow<List<CalTaskRow>>
+
+    @Query(
+        """SELECT t.*, c.name AS customerName, k.title AS caseTitle, c.searchText AS customerSearch, k.searchText AS caseSearch
+           FROM tasks t LEFT JOIN customers c ON c.id = t.customerId LEFT JOIN cases k ON k.id = t.caseId
+           WHERE t.deletedAt IS NULL AND (c.id IS NULL OR c.deletedAt IS NULL) AND (k.id IS NULL OR k.deletedAt IS NULL)
+             AND ((:filter = 'today' AND t.doneAt IS NULL AND t.dueDay = :today)
+               OR (:filter = 'overdue' AND t.doneAt IS NULL AND t.dueDay < :today)
+               OR (:filter = 'future' AND t.doneAt IS NULL AND t.dueDay > :today)
+               OR (:filter = 'done' AND t.doneAt IS NOT NULL))
+           ORDER BY CASE WHEN :filter = 'done' THEN t.doneAt END DESC, t.dueDay, t.id LIMIT 201""",
+    )
+    fun observeFiltered(today: String, filter: String): Flow<List<CalTaskRow>>
 
     @Query("SELECT COUNT(*) FROM tasks WHERE deletedAt IS NULL AND doneAt IS NULL AND dueDay < :before")
     fun observeOverdueCount(before: String): Flow<Int>

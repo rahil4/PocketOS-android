@@ -17,6 +17,7 @@ import app.pocketos.board.domain.BackupFormat
 import app.pocketos.board.domain.BackupStatus
 import app.pocketos.board.domain.Digits
 import app.pocketos.board.system.AppRestarter
+import app.pocketos.board.system.AppUpdates
 import app.pocketos.board.ui.UiMessenger
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -32,6 +33,7 @@ import javax.inject.Inject
 
 data class BackupUi(
     val status: String = "",
+    val filesStatus: String = "",
     val dataMb: Int = 1,
     val filesMb: Int = 0,
     /** پیام «در حال …» وقتی کاری در جریان است. */
@@ -60,6 +62,33 @@ class SettingsViewModel @Inject constructor(
     private val _backup = MutableStateFlow(BackupUi())
     val backupState: StateFlow<BackupUi> = _backup
 
+    private val _updateStatus = MutableStateFlow<String?>(null)
+    val updateStatus: StateFlow<String?> = _updateStatus
+    private val _updateAvailable = MutableStateFlow(false)
+    val updateAvailable: StateFlow<Boolean> = _updateAvailable
+
+    fun checkUpdates() {
+        if (_updateStatus.value == "در حال بررسی…") return
+        _updateAvailable.value = false
+        _updateStatus.value = "در حال بررسی…"
+        viewModelScope.launch {
+            try {
+                val latest = AppUpdates.latest()
+                val available = AppUpdates.newer(latest, AppUpdates.installedVersion(context))
+                _updateAvailable.value = available
+                _updateStatus.value = if (available) "نسخهٔ $latest آماده است. صفحهٔ انتشار را برای دانلود و نصب باز کنید." else "برنامه به‌روز است (آخرین نسخه: $latest)."
+            } catch (_: Exception) {
+                _updateStatus.value = "بررسی انجام نشد؛ اتصال اینترنت را بررسی کنید و دوباره تلاش کنید."
+            }
+        }
+    }
+
+    fun dismissUpdate() { _updateStatus.value = null }
+    fun openUpdate() {
+        runCatching { AppUpdates.openReleases(context) }.onFailure { ui.show("صفحهٔ دانلود باز نشد") }
+        dismissUpdate()
+    }
+
     private var restoreUri: Uri? = null
     private var webFilesUri: Uri? = null
 
@@ -82,7 +111,8 @@ class SettingsViewModel @Inject constructor(
 
     fun refreshBackup() {
         viewModelScope.launch {
-            val days = BackupStatus.daysSince(prefs.getString(PrefRepository.LAST_BACKUP), LocalDate.now(clock))
+            val days = BackupStatus.daysSince(prefs.getString(PrefRepository.LAST_DATA_BACKUP), LocalDate.now(clock))
+            val filesDays = BackupStatus.daysSince(prefs.getString(PrefRepository.LAST_FILES_BACKUP), LocalDate.now(clock))
             val (dbMb, filesMb) = withContext(Dispatchers.IO) {
                 val dbFile = context.getDatabasePath("board.db")
                 val filesDir = File(context.filesDir, "files")
@@ -90,7 +120,7 @@ class SettingsViewModel @Inject constructor(
                     mb(filesDir.listFiles()?.sumOf { it.length() } ?: 0L)
             }
             val version = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
-            _backup.value = _backup.value.copy(status = BackupStatus.text(days), dataMb = dbMb, filesMb = filesMb, version = version)
+            _backup.value = _backup.value.copy(status = BackupStatus.text(days), filesStatus = BackupStatus.text(filesDays), dataMb = dbMb, filesMb = filesMb, version = version)
         }
     }
 
