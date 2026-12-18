@@ -31,6 +31,7 @@ class PrefRepository @Inject constructor(db: BoardDatabase) {
         const val EVENING_HOUR = "evening_hour"
 
         /** تنظیمات (کلیدها مثل وب‌اپ). */
+        const val NAV_ORDER = "nav_order"
         const val THEME = "theme"
         const val COLOR_THEME = "color_theme"
         const val FSIZE = "fsize"

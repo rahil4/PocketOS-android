@@ -8,6 +8,8 @@ data class AppSettings(
     val theme: String = "auto",
     /** green | blue */
     val colorTheme: String = "green",
+    /** ترتیب نوار پایین از راست به چپ. */
+    val navOrder: List<String> = DEFAULT_NAV_ORDER,
     /** sm | md | lg | xl */
     val fsize: String = "md",
     /** ساعت «بستن روز»؛ ۰ = خاموش. */
@@ -29,6 +31,9 @@ data class AppSettings(
         }
 
     companion object {
+        val DEFAULT_NAV_ORDER = listOf("customers", "calendar", "home", "warehouse", "inbox")
+        fun validNavOrder(order: List<String>): List<String> =
+            if (order.size == DEFAULT_NAV_ORDER.size && order.toSet() == DEFAULT_NAV_ORDER.toSet()) order else DEFAULT_NAV_ORDER
         val THEMES = listOf("auto" to "خودکار (مثل گوشی)", "dark" to "تیره", "light" to "روشن")
         val COLOR_THEMES = listOf("green" to "سبز", "blue" to "آبی")
         val SIZES = listOf("sm" to "کوچک", "md" to "متوسط", "lg" to "بزرگ", "xl" to "خیلی بزرگ")

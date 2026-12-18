@@ -422,6 +422,13 @@ interface TaskDao {
     )
     fun observeUnscheduled(): Flow<List<CalTaskRow>>
 
+    @Query("""SELECT COUNT(*) FROM tasks t
+        LEFT JOIN customers c ON c.id = t.customerId LEFT JOIN cases k ON k.id = t.caseId
+        WHERE t.deletedAt IS NULL AND t.doneAt IS NULL AND t.dueDay IS NULL
+          AND (t.customerId IS NULL OR (c.id IS NOT NULL AND c.deletedAt IS NULL))
+          AND (t.caseId IS NULL OR (k.id IS NOT NULL AND k.deletedAt IS NULL))""")
+    fun observeUnscheduledCount(): Flow<Int>
+
     @Query(
         """SELECT t.*, c.name AS customerName, k.title AS caseTitle, c.searchText AS customerSearch, k.searchText AS caseSearch
            FROM tasks t LEFT JOIN customers c ON c.id = t.customerId LEFT JOIN cases k ON k.id = t.caseId

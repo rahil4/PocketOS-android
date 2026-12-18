@@ -34,6 +34,7 @@ class TaskRepository @Inject constructor(
     fun observeOpenByCase(caseId: Long): Flow<List<TaskEntity>> = tasks.observeOpenByCase(caseId)
 
     fun observeUnscheduled() = tasks.observeUnscheduled()
+    fun observeUnscheduledCount() = tasks.observeUnscheduledCount()
 
     private fun today(): LocalDate = LocalDate.now(clock)
 

@@ -39,6 +39,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -140,6 +142,26 @@ fun SettingsScreen(onBack: () -> Unit, onOpenTrash: () -> Unit, vm: SettingsView
                         AppSettings.EVENING_HOURS.map { it.toString() to if (it == 0) "خاموش" else Digits.fa(it) },
                         s.eveningHour.toString(),
                     ) { c -> vm.update { it.copy(eveningHour = c.toInt()) } }
+                }
+            }
+        }
+        item("nav-order") {
+            SurfaceCard {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    Text("ترتیب نوار پایین", style = MaterialTheme.typography.titleMedium)
+                    Text("ترتیب از راست به چپ است؛ با فلش‌ها جای دکمه‌ها را تغییر دهید.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted)
+                    val names = mapOf("customers" to "متقاضی‌ها", "calendar" to "تقویم", "home" to "خانه", "warehouse" to "انبار", "inbox" to "صندوق")
+                    s.navOrder.forEachIndexed { index, route ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(names[route].orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            TextButton(onClick = { vm.moveNavItem(route, -1) }, enabled = index > 0,
+                                modifier = Modifier.semantics { contentDescription = "انتقال ${names[route]} به سمت راست" }) { Text("↑") }
+                            TextButton(onClick = { vm.moveNavItem(route, 1) }, enabled = index < s.navOrder.lastIndex,
+                                modifier = Modifier.semantics { contentDescription = "انتقال ${names[route]} به سمت چپ" }) { Text("↓") }
+                        }
+                    }
+                    TextButton(onClick = { vm.update { it.copy(navOrder = AppSettings.DEFAULT_NAV_ORDER) } }) { Text("بازگردانی ترتیب پیش‌فرض") }
                 }
             }
         }

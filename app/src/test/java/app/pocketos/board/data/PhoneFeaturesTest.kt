@@ -98,6 +98,7 @@ class PhoneFeaturesTest {
         val d = settings.load()
         assertEquals("auto", d.theme)
         assertEquals("green", d.colorTheme)
+        assertEquals(app.pocketos.board.domain.AppSettings.DEFAULT_NAV_ORDER, d.navOrder)
         assertEquals("md", d.fsize)
         assertEquals(19, d.eveningHour)
         assertTrue(d.morningOn)
@@ -105,10 +106,12 @@ class PhoneFeaturesTest {
         assertFalse(d.eveningPush)
         assertTrue(d.pushNames)
 
-        settings.update { it.copy(theme = "dark", colorTheme = "blue", fsize = "xl", eveningHour = 0, morningOn = false, morningHour = 6, eveningPush = true, pushNames = false) }
+        val reversed = d.navOrder.reversed()
+        settings.update { it.copy(navOrder = reversed, theme = "dark", colorTheme = "blue", fsize = "xl", eveningHour = 0, morningOn = false, morningHour = 6, eveningPush = true, pushNames = false) }
         val n = SettingsRepository(prefs).load() // نمونهٔ تازه از همان prefs
         assertEquals("dark", n.theme)
         assertEquals("blue", n.colorTheme)
+        assertEquals(reversed, n.navOrder)
         assertEquals("xl", n.fsize)
         assertEquals(0, n.eveningHour)
         assertFalse(n.morningOn)
@@ -120,8 +123,10 @@ class PhoneFeaturesTest {
         prefs.setString(PrefRepository.THEME, "neon")
         prefs.setString(PrefRepository.FSIZE, "huge")
         prefs.setString(PrefRepository.COLOR_THEME, "neon")
+        prefs.setString(PrefRepository.NAV_ORDER, "home,home,unknown")
         assertEquals("auto", settings.load().theme)
         assertEquals("green", settings.load().colorTheme)
+        assertEquals(d.navOrder, settings.load().navOrder)
         assertEquals("md", settings.load().fsize)
     }
 
