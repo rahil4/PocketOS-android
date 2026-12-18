@@ -131,6 +131,18 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { repo.update(change) }
     }
 
+    fun moveNavItem(route: String, direction: Int) {
+        update { settings ->
+            val order = settings.navOrder.toMutableList()
+            val index = order.indexOf(route)
+            val destination = index + direction
+            if (index in order.indices && destination in order.indices) {
+                java.util.Collections.swap(order, index, destination)
+            }
+            settings.copy(navOrder = order)
+        }
+    }
+
     fun sendTest() {
         viewModelScope.launch {
             ui.show(if (reminders.sendTest()) "اعلان آزمایشی فرستاده شد" else "اعلان‌ها خاموش است؛ اول مجوز اعلان را بدهید")

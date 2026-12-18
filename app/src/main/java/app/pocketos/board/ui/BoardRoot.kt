@@ -2,6 +2,8 @@ package app.pocketos.board.ui
 
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -9,6 +11,11 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,6 +54,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -76,6 +88,13 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.SharingStarted
+import androidx.lifecycle.viewModelScope
+import app.pocketos.board.data.repo.SettingsRepository
+import app.pocketos.board.data.repo.ItemRepository
+import app.pocketos.board.data.repo.TaskRepository
+import app.pocketos.board.domain.Digits
 
 private enum class Tab(val route: String, val label: Int, val icon: Int) {
     Customers("customers", R.string.tab_customers, R.drawable.ic_tab_people),
@@ -101,7 +120,14 @@ class RootViewModel @Inject constructor(
     val messenger: UiMessenger,
     val calendarTarget: app.pocketos.board.ui.calendar.CalendarTarget,
     val launch: LaunchRequests,
-) : ViewModel()
+    settings: SettingsRepository,
+    items: ItemRepository,
+    tasks: TaskRepository,
+) : ViewModel() {
+    val settings = settings.state
+    val inboxCount = items.observeInboxCount().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+    val warehouseCount = tasks.observeUnscheduledCount().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+}
 
 @Composable
 fun BoardRoot(root: RootViewModel = hiltViewModel()) {
@@ -109,6 +135,10 @@ fun BoardRoot(root: RootViewModel = hiltViewModel()) {
     val backStack by nav.currentBackStackEntryAsState()
     val current = backStack?.destination?.route
     val snackbar = remember { SnackbarHostState() }
+    val settings by root.settings.collectAsStateWithLifecycle()
+    val inboxCount by root.inboxCount.collectAsStateWithLifecycle()
+    val warehouseCount by root.warehouseCount.collectAsStateWithLifecycle()
+    val tabs = settings.navOrder.mapNotNull { route -> Tab.entries.find { it.route == route } }
 
     LaunchedEffect(Unit) {
         root.messenger.events.collect { msg ->
@@ -158,39 +188,64 @@ fun BoardRoot(root: RootViewModel = hiltViewModel()) {
         bottomBar = {
             Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
                 HorizontalDivider(color = MaterialTheme.board.line)
-                Row(Modifier.fillMaxWidth().navigationBarsPadding()) {
-                    Tab.entries.forEach { tab ->
-                        val on = when (tab) {
+                BoxWithConstraints(Modifier.fillMaxWidth().navigationBarsPadding()) {
+                    val width = maxWidth / tabs.size
+                    val activeIndex = tabs.indexOfFirst { tab ->
+                        when (tab) {
                             Tab.Customers -> inCustomers
-                            Tab.Home -> current == Tab.Home.route
                             else -> current == tab.route
                         }
-                        val color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.board.muted
-                        Column(
-                            Modifier.weight(1f).clickable {
-                                if (tab == Tab.Home) {
-                                    // همیشه خود صفحهٔ خانه را باز کن، نه وضعیت ذخیره‌شدهٔ یک زیرصفحه.
-                                    if (!nav.popBackStack(Tab.Home.route, inclusive = false)) {
-                                        nav.navigate(Tab.Home.route) { launchSingleTop = true }
+                    }
+                    val offset by animateDpAsState(
+                        targetValue = width * activeIndex.coerceAtLeast(0),
+                        animationSpec = tween(220), label = "navigation-indicator",
+                    )
+                    if (activeIndex >= 0) {
+                        Box(Modifier.offset(x = offset).width(width).padding(top = 7.dp), contentAlignment = Alignment.TopCenter) {
+                            Box(Modifier.width(52.dp).height(36.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.board.accentSoft))
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth()) {
+                        tabs.forEach { tab ->
+                            val on = when (tab) {
+                                Tab.Customers -> inCustomers
+                                else -> current == tab.route
+                            }
+                            val count = when (tab) { Tab.Inbox -> inboxCount; Tab.Warehouse -> warehouseCount; else -> 0 }
+                            val label = stringResource(tab.label)
+                            val color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.board.muted
+                            Column(
+                                Modifier.weight(1f).defaultMinSize(minHeight = 64.dp).semantics(mergeDescendants = true) {
+                                    selected = on
+                                    contentDescription = if (count > 0) "$label، ${Digits.fa(count)} مورد" else label
+                                }.clickable {
+                                    if (tab == Tab.Home) {
+                                        if (!nav.popBackStack(Tab.Home.route, inclusive = false)) {
+                                            nav.navigate(Tab.Home.route) { launchSingleTop = true }
+                                        }
+                                    } else {
+                                        nav.navigate(tab.route) {
+                                            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                            launchSingleTop = true
+                                            restoreState = tab != Tab.Customers && tab != Tab.Inbox
+                                        }
                                     }
-                                } else {
-                                    nav.navigate(tab.route) {
-                                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = tab != Tab.Customers && tab != Tab.Inbox
+                                }.padding(top = 7.dp, bottom = 6.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Box(Modifier.width(52.dp).height(36.dp), contentAlignment = Alignment.Center) {
+                                    Icon(painterResource(tab.icon), contentDescription = null, tint = color, modifier = Modifier.size(if (tab == Tab.Home) 30.dp else 24.dp))
+                                    if (count > 0) {
+                                        Box(Modifier.align(Alignment.TopEnd).clip(RoundedCornerShape(50))
+                                            .background(MaterialTheme.colorScheme.primary).defaultMinSize(minWidth = 17.dp, minHeight = 17.dp)
+                                            .padding(horizontal = 3.dp), contentAlignment = Alignment.Center) {
+                                            Text(if (count > 99) "+۹۹" else Digits.fa(count), color = MaterialTheme.colorScheme.onPrimary, fontSize = 10.sp, lineHeight = 12.sp)
+                                        }
                                     }
                                 }
-                            }.padding(top = 7.dp, bottom = 6.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Box(
-                                Modifier.clip(RoundedCornerShape(50)).background(if (on) MaterialTheme.board.accentSoft else MaterialTheme.colorScheme.surface)
-                                    .padding(horizontal = if (tab == Tab.Home) 15.dp else 10.dp, vertical = 3.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(painterResource(tab.icon), contentDescription = null, tint = color, modifier = Modifier.size(if (tab == Tab.Home) 30.dp else 24.dp))
+                                Text(label, color = color, style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
                             }
-                            Text(stringResource(tab.label), color = color, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Normal)
                         }
                     }
                 }
