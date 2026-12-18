@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.pocketos.board.data.repo.CalEntry
 import app.pocketos.board.data.repo.CalendarRepository
+import app.pocketos.board.data.repo.HolidayRepository
+import app.pocketos.board.data.repo.HolidayYear
+import app.pocketos.board.domain.Jalali
 import app.pocketos.board.data.repo.PrefRepository
 import app.pocketos.board.data.repo.SearchResult
 import app.pocketos.board.domain.CalRange
@@ -18,6 +21,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -51,6 +55,7 @@ class CalendarTarget @Inject constructor() {
 class CalendarViewModel @Inject constructor(
     private val repo: CalendarRepository,
     private val prefs: PrefRepository,
+    private val holidayRepository: HolidayRepository,
     private val calendarTarget: CalendarTarget,
     private val clock: Clock,
 ) : ViewModel() {
@@ -84,6 +89,17 @@ class CalendarViewModel @Inject constructor(
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CalUi())
+
+    /** سال‌های شبکه و نوار هفته، از جمله روزهای مجاور نوروز. */
+    val holidays: StateFlow<Map<Int, HolidayYear>> = anchor.map { day ->
+        val monthRange = CalRange.of(CalView.MONTH, day)
+        val weekRange = CalRange.of(CalView.WEEK, day)
+        setOf(Jalali.toJalali(monthRange.first).year, Jalali.toJalali(monthRange.second).year,
+            Jalali.toJalali(weekRange.first).year, Jalali.toJalali(weekRange.second).year,
+            Jalali.toJalali(day.plusDays(2)).year)
+    }.distinctUntilChanged().flatMapLatest { years ->
+        combine(years.map { year -> holidayRepository.observe(year).map { year to it } }) { results -> results.toMap() }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** نقطهٔ روزهای هفته برای نوار هفتهٔ نمای «روز». */
     val strip: StateFlow<Map<LocalDate, Dot>> = combine(view, anchor, tag) { v, a, t -> Triple(v, a, t) }

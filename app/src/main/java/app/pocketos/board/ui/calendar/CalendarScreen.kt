@@ -64,6 +64,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pocketos.board.data.repo.CalEntry
+import app.pocketos.board.data.repo.HolidayYear
+import app.pocketos.board.data.repo.OfficialHoliday
 import app.pocketos.board.domain.CalRange
 import app.pocketos.board.domain.CalView
 import app.pocketos.board.domain.CalendarLogic
@@ -98,6 +100,8 @@ fun CalendarScreen(
     val query by vm.query.collectAsStateWithLifecycle()
     val result by vm.search.collectAsStateWithLifecycle()
     val strip by vm.strip.collectAsStateWithLifecycle()
+    val holidayYears by vm.holidays.collectAsStateWithLifecycle()
+    val holidays = remember(holidayYears) { holidayYears.values.flatMap { it.holidays.entries }.associate { it.key to it.value } }
     val today = vm.today
     val nav = Nav(onOpenCustomer, onOpenCase) { vm.setTag(it) }
     var taskFilter by rememberSaveable { mutableStateOf(TaskFilter.CALENDAR) }
@@ -171,11 +175,11 @@ fun CalendarScreen(
             }
 
             when (ui.view) {
-                CalView.MONTH -> monthSection(ui.anchor, today, ui.entries, byDay, ::rows, stream, nav) { vm.select(it) }
+                CalView.MONTH -> monthSection(ui.anchor, today, ui.entries, byDay, holidays, holidayYears, ::rows, stream, nav) { vm.select(it) }
                 else -> {
-                    if (ui.view == CalView.DAY) item("strip") { WeekStrip(ui.anchor, today, strip) { vm.select(it) } }
+                    if (ui.view == CalView.DAY) item("strip") { WeekStrip(ui.anchor, today, strip, holidays) { vm.select(it) } }
                     if (ui.overdue.isNotEmpty()) item("late") { OverdueCard(ui.overdue, today, stream, nav) }
-                    CalRange.days(ui.from, ui.to).forEach { d -> daySection(d, ui.view, today, rows(d), stream, nav) { vm.setView(CalView.MONTH); vm.select(d) } }
+                    CalRange.days(ui.from, ui.to).forEach { d -> daySection(d, ui.view, today, rows(d), holidays[d], stream, nav) { vm.setView(CalView.MONTH); vm.select(d) } }
                 }
             }
         }
@@ -303,7 +307,7 @@ private fun countText(entries: List<CalEntry>): String {
 
 /** یک روز در نمای هفته/۳ روز/روز. */
 private fun LazyListScope.daySection(
-    day: LocalDate, view: CalView, today: LocalDate, entries: List<CalEntry>,
+    day: LocalDate, view: CalView, today: LocalDate, entries: List<CalEntry>, holiday: OfficialHoliday?,
     stream: StreamViewModel, nav: Nav, onTitle: () -> Unit,
 ) {
     val isToday = day == today
@@ -315,6 +319,7 @@ private fun LazyListScope.daySection(
             badge = if (isToday && view == CalView.WEEK) "امروز" else null,
             dim = Jalali.weekColumn(day) == 6 && view != CalView.DAY, onTitle = onTitle,
         ) {
+            HolidayDetails(holiday)
             if (entries.isEmpty()) {
                 Text("کاری نیست", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted.copy(alpha = 0.7f), modifier = Modifier.padding(top = 4.dp, bottom = 2.dp))
             } else entries.forEach { EntryRow(it, today, stream, nav) }
@@ -335,6 +340,7 @@ private fun OverdueCard(entries: List<CalEntry>, today: LocalDate, stream: Strea
 
 private fun LazyListScope.monthSection(
     anchor: LocalDate, today: LocalDate, entries: List<CalEntry>, byDay: Map<LocalDate, List<app.pocketos.board.domain.CalItem>>,
+    holidays: Map<LocalDate, OfficialHoliday>, holidayYears: Map<Int, HolidayYear>,
     rows: (LocalDate) -> List<CalEntry>, stream: StreamViewModel, nav: Nav, onSelect: (LocalDate) -> Unit,
 ) {
     val tasksInMonth = entries.filter { it.task != null && CalRange.sameJalaliMonth(it.item.day, anchor) }
@@ -351,7 +357,7 @@ private fun LazyListScope.monthSection(
     }
     item("grid") {
         val marks = remember(entries, today) { CalendarLogic.marks(entries.map { it.item }, today) }
-        MonthGrid(anchor, today, marks, onSelect)
+        MonthGrid(anchor, today, marks, holidays, onSelect)
     }
     item("legend") {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -360,13 +366,28 @@ private fun LazyListScope.monthSection(
             LegendDot(MaterialTheme.board.amber, "مانده")
         }
     }
+    val year = Jalali.toJalali(anchor).year
+    if (holidayYears[year]?.available == false) item("holidays-unavailable") {
+        Text("تعطیلات رسمی این سال در دسترس نیست؛ برای دریافت به اینترنت متصل شوید.",
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.board.muted)
+    }
     item("sel") {
         val dayRows = rows(anchor)
         DayCard(title = Jalali.formatLong(anchor), count = countText(dayRows), today = anchor == today) {
+            HolidayDetails(holidays[anchor])
             if (dayRows.isEmpty()) {
                 Text("برای این روز چیزی نیست.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.board.muted.copy(alpha = 0.7f), modifier = Modifier.padding(top = 4.dp, bottom = 2.dp))
             } else dayRows.forEach { EntryRow(it, today, stream, nav) }
         }
+    }
+}
+
+@Composable
+private fun HolidayDetails(holiday: OfficialHoliday?) {
+    if (holiday == null) return
+    holiday.titles.forEach { title ->
+        Text("تعطیل رسمی · $title" + if (holiday.estimated) " (برآوردی)" else "",
+            color = calendarFridayColor(false), style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -379,7 +400,7 @@ private fun LegendDot(color: Color, label: String) {
 }
 
 @Composable
-private fun MonthGrid(anchor: LocalDate, today: LocalDate, marks: Map<LocalDate, DayMarks>, onSelect: (LocalDate) -> Unit) {
+private fun MonthGrid(anchor: LocalDate, today: LocalDate, marks: Map<LocalDate, DayMarks>, holidays: Map<LocalDate, OfficialHoliday>, onSelect: (LocalDate) -> Unit) {
     val weeks = remember(anchor) { CalRange.monthWeeks(anchor) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth()) {
@@ -394,7 +415,7 @@ private fun MonthGrid(anchor: LocalDate, today: LocalDate, marks: Map<LocalDate,
                     val inMonth = CalRange.sameJalaliMonth(d, anchor)
                     val selected = d == anchor
                     val isToday = inMonth && d == today
-                    val friday = Jalali.weekColumn(d) == 6
+                    val friday = Jalali.weekColumn(d) == 6 || holidays.containsKey(d)
                     val selectedColor = calendarSelectionColor()
                     val shape = RoundedCornerShape(12.dp)
                     val m = marks[d]
@@ -448,13 +469,13 @@ private fun Dot5(color: Color) = Box(Modifier.size(5.dp).clip(CircleShape).backg
 
 /** نوار هفتهٔ نمای «روز». */
 @Composable
-private fun WeekStrip(anchor: LocalDate, today: LocalDate, dots: Map<LocalDate, Dot>, onSelect: (LocalDate) -> Unit) {
+private fun WeekStrip(anchor: LocalDate, today: LocalDate, dots: Map<LocalDate, Dot>, holidays: Map<LocalDate, OfficialHoliday>, onSelect: (LocalDate) -> Unit) {
     val (from, to) = CalRange.of(CalView.WEEK, anchor)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         CalRange.days(from, to).forEach { d ->
             val selected = d == anchor
             val isToday = d == today
-            val friday = Jalali.weekColumn(d) == 6
+            val friday = Jalali.weekColumn(d) == 6 || holidays.containsKey(d)
             val selectedColor = calendarSelectionColor()
             val shape = RoundedCornerShape(14.dp)
             Column(
